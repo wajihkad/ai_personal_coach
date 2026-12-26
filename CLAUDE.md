@@ -12,7 +12,7 @@ An agentic AI life coach built in Python. Users check in conversationally; the a
 
 ## Language & Runtime
 
-- Python 3.12+. No other language.
+- Backend: Python 3.12+. Web app (`web/`): TypeScript and React.
 - Use standard library where possible. Prefer fewer dependencies over convenience wrappers.
 - `pyproject.toml` is the single source of truth for dependencies and project metadata. Do not use `setup.py` or `requirements.txt`.
 - Virtual environment lives in `.venv/` at the project root. Never commit it.
@@ -34,7 +34,12 @@ ai_personal_coach/
 │   ├── __init__.py
 │   ├── __main__.py          # entry point: `python -m coach`
 │   ├── models.py            # all dataclasses and enums (Domain, Level, Status, cards, CheckIn)
-│   ├── storage.py           # read/write JSON to data/
+│   ├── storage/
+│   │   ├── __init__.py      # read/write JSON to data/
+│   │   ├── db.py            # opens SQLite, creates tables
+│   │   └── actions.py       # read/update actions in SQLite
+│   ├── api/
+│   │   └── app.py           # FastAPI endpoints used by the web app
 │   ├── agent.py             # agent loop: loads context, calls LLM, returns a card
 │   ├── prompts.py           # all system prompts and tool schemas
 │   ├── cli.py               # CLI commands (checkin, today, week, profile, history)
@@ -50,10 +55,13 @@ ai_personal_coach/
 │   ├── checkins/
 │   └── cards/
 ├── logs/                    # agent run logs — gitignored
+├── web/                     # React app
 └── tests/
     ├── conftest.py
     ├── test_models.py
     ├── test_storage.py
+    ├── test_actions.py
+    ├── test_api.py
     ├── test_agent.py
     └── test_cli.py
 ```
@@ -67,11 +75,11 @@ Do not create files outside this layout without a good reason. If you add a new 
 - All dataclasses and enums live exclusively in `models.py`. Do not define data structures elsewhere.
 - The dataclass definitions in `SPEC.md § 1.2` are the authoritative contract. Do not change field names, types, or defaults without updating the spec first.
 - `Domain`, `Level`, `Status` are `Enum` subclasses. Always use enum members in code — never raw strings like `"guitar"`.
-- Do not add ORM mixins, validators, or serialization methods to the dataclasses. Serialization belongs in `storage.py`.
+- Do not add ORM mixins, validators, or serialization methods to the dataclasses. Serialization belongs in `coach/storage/`.
 
 ---
 
-## Storage (`coach/storage.py`)
+## JSON Storage (`coach/storage/__init__.py`)
 
 - All reads return `None` (not exceptions) when a file is missing.
 - All writes are atomic: write to a `.tmp` file, then `os.replace()` into the target path.
@@ -187,7 +195,7 @@ Implement in order. Do not start Level N+1 until Level N passes its acceptance c
 
 ## What Not To Do
 
-- Do not add a web UI, database, or multi-user support — these are out of scope (SPEC.md § 15).
+- Do not add multi-user support. The web UI and SQLite follow `plans/PLAN.md`, which replaces SPEC.md § 15 on these two points.
 - Do not use `requests` directly — use `httpx` for any HTTP calls (async-compatible).
 - Do not add features beyond the current build level.
 - Do not catch bare `Exception` — catch specific exception types.

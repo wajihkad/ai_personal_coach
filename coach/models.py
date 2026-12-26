@@ -42,6 +42,7 @@ class Action:
     duration_minutes: int
     status: Status = Status.PENDING
     feedback: Optional[str] = None
+    id: Optional[int] = None  # set once the action is saved in SQLite
 
 
 @dataclass

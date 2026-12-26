@@ -32,3 +32,7 @@ li {
 .done .description {
   text-decoration: line-through;
 }
+
+.error {
+  color: #c0392b;
+}

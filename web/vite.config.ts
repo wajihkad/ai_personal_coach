@@ -7,5 +7,12 @@ export default defineConfig({
     port: 3000,
     host: true,
     watch: { usePolling: true, interval: 300 },
+    proxy: {
+      // /api/today in the browser becomes /today on the Python API
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+    },
   },
 })

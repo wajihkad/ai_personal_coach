@@ -78,6 +78,25 @@ Type what you did today, how it felt, any struggles. Press Enter twice to submit
 
 ---
 
+## Web app
+
+Use two terminals, both starting from the project root.
+
+```bash
+# Terminal 1: the API
+source .venv/bin/activate
+uvicorn coach.api.app:app --reload
+
+# Terminal 2: the screen
+cd web
+npm install      # first time only
+npm run dev
+```
+
+Open http://localhost:3000. The API can be tried at http://localhost:8000/docs.
+
+---
+
 ## CLI commands
 
 | Command | What it does |
@@ -121,7 +140,8 @@ ai_personal_coach/
 ├── coach/              # main package
 │   ├── models.py       # data structures (ProfileCard, DailyCard, etc.)
 │   ├── agent.py        # agent loop — reads context, calls LLM, returns card
-│   ├── storage.py      # read/write JSON files
+│   ├── storage/        # JSON files and SQLite (actions)
+│   ├── api/            # REST API for the web app
 │   ├── prompts.py      # system prompt and LLM tool schemas
 │   ├── cli.py          # CLI commands
 │   ├── config.py       # loads config.toml and .env
@@ -131,6 +151,7 @@ ai_personal_coach/
 │   ├── profile.json
 │   ├── checkins/
 │   └── cards/
+├── web/                # React app
 ├── tests/
 ├── config.toml         # all settings (safe to commit)
 └── .env                # your secrets (never committed)

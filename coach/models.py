@@ -36,6 +36,13 @@ class DomainProfile:
 
 
 @dataclass
+class Goal:
+    id: int
+    domain: str
+    description: str
+
+
+@dataclass
 class Action:
     domain: str
     description: str

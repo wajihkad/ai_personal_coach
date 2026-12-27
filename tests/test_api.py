@@ -5,12 +5,15 @@ from fastapi.testclient import TestClient
 
 from coach.api.app import app
 from coach.config import settings
+from coach.storage.sqlite import SqliteDatabase
+from tests.conftest import add_sample_actions
 
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "data_dir", tmp_path)
     with TestClient(app) as client:
+        add_sample_actions(SqliteDatabase(tmp_path / "coach.db"))
         yield client
 
 

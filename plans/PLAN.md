@@ -104,8 +104,8 @@ One agent that loops: think, call a tool, read the result, repeat until it can r
 | SQLite | goals, plans, actions, check-ins, chat messages | the app must count it or display it |
 | Markdown | what the coach learns about the user | only the coach needs to understand it |
 
-There is no single `Repository` class. Storage is split into small modules of plain functions,
-one per topic. For example, `actions.py` contains only what concerns actions.
+`storage/database.py` defines the `Database` interface: the functions the app needs. `storage/sqlite.py`
+implements it and holds all the SQL. Only `get_database()` in the API chooses which one is used.
 Tests use a temporary SQLite file.
 
 ---

@@ -36,8 +36,8 @@ ai_personal_coach/
 │   ├── models.py            # all dataclasses and enums (Domain, Level, Status, cards, CheckIn)
 │   ├── storage/
 │   │   ├── __init__.py      # read/write JSON to data/
-│   │   ├── db.py            # opens SQLite, creates tables
-│   │   └── actions.py       # read/update actions in SQLite
+│   │   ├── database.py      # Database interface: what the app needs from a database
+│   │   └── sqlite.py        # SQLite version: tables and all the SQL
 │   ├── api/
 │   │   └── app.py           # FastAPI endpoints used by the web app
 │   ├── agent.py             # agent loop: loads context, calls LLM, returns a card
@@ -60,7 +60,7 @@ ai_personal_coach/
     ├── conftest.py
     ├── test_models.py
     ├── test_storage.py
-    ├── test_actions.py
+    ├── test_sqlite.py
     ├── test_api.py
     ├── test_agent.py
     └── test_cli.py

@@ -1,30 +1,25 @@
-import type { Task } from '../types'
+import type { Goal, Save, Task } from '../types'
 import TaskItem from './TaskItem'
 
 type Props = {
   title: string
   tasks: Task[]
-  onToggle: (task: Task) => void
+  goals: Goal[]
+  save: Save
+  hide?: 'day' | 'goal'
 }
 
-function TaskList({ title, tasks, onToggle }: Props) {
-  const doneCount = tasks.filter((task) => task.completedAt !== null).length
+function TaskList({ title, tasks, goals, save, hide }: Props) {
+  if (tasks.length === 0) return null
 
   return (
     <section>
       <h2>{title}</h2>
-      {tasks.length === 0 ? (
-        <p>Nothing to do.</p>
-      ) : (
-        <>
-          <ul>
-            {tasks.map((task) => (
-              <TaskItem key={task.id} task={task} onToggle={onToggle} />
-            ))}
-          </ul>
-          <p>{doneCount} of {tasks.length} done</p>
-        </>
-      )}
+      <ul>
+        {tasks.map((task) => (
+          <TaskItem key={task.id} task={task} goals={goals} save={save} hide={hide} />
+        ))}
+      </ul>
     </section>
   )
 }

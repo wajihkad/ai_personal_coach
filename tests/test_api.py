@@ -28,6 +28,7 @@ def test_get_today(client):
     assert response.status_code == 200
     assert response.json()[0] == {
         "id": 1,
+        "goalId": 1,
         "domain": "Chess",
         "description": "Play one slow game",
         "durationMinutes": 30,
@@ -40,6 +41,47 @@ def test_get_goals(client):
     goals = client.get("/goals").json()
     assert [goal["domain"] for goal in goals] == ["Chess", "Guitar", "Piano"]
     assert goals[0]["description"] == "Reach 1200 on Lichess"
+    assert goals[0]["tasksLeft"] == 1
+
+
+def test_get_goal_tasks(client):
+    tasks = client.get("/goals/2/tasks").json()
+    assert [task["description"] for task in tasks] == ["Practise chord changes"]
+
+
+def test_get_completed(client):
+    today = date.today().isoformat()
+    client.patch("/tasks/1", json={"done": True})
+    response = client.get("/tasks/completed", params={"from": today, "to": today})
+    assert [task["id"] for task in response.json()] == [1]
+
+
+DETAILS = {
+    "goalId": 2,
+    "description": "Learn a song",
+    "durationMinutes": 25,
+    "plannedFor": None,
+}
+
+
+def test_create_change_and_delete_a_task(client):
+    created = client.post("/tasks", json=DETAILS)
+    assert created.status_code == 201
+    url = f"/tasks/{created.json()['id']}"
+
+    changed = client.put(url, json=DETAILS | {"plannedFor": "2026-12-31"})
+    assert changed.json() == created.json() | {"plannedFor": "2026-12-31"}
+
+    assert client.delete(url).status_code == 204
+    assert client.delete(url).status_code == 404
+    assert client.put(url, json=DETAILS).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "mistake", [{"goalId": 999}, {"description": "  "}, {"durationMinutes": 0}]
+)
+def test_invalid_details_are_rejected(client, mistake):
+    assert client.post("/tasks", json=DETAILS | mistake).status_code == 422
 
 
 def test_tick_is_still_there_after_restart(client):

@@ -1,0 +1,44 @@
+import { goalColor } from '../goalColor'
+import type { Goal, Page } from '../types'
+
+type Props = {
+  page: Page
+  goals: Goal[]
+  goalsFailed: boolean
+  todayLeft: number
+  onSelect: (page: Page) => void
+}
+
+function Menu({ page, goals, goalsFailed, todayLeft, onSelect }: Props) {
+  return (
+    <nav className="menu">
+      <button
+        aria-current={page.name === 'today' ? 'page' : undefined}
+        onClick={() => onSelect({ name: 'today' })}
+      >
+        Today {todayLeft > 0 && <span className="count">{todayLeft}</span>}
+      </button>
+      <button
+        aria-current={page.name === 'history' ? 'page' : undefined}
+        onClick={() => onSelect({ name: 'history' })}
+      >
+        History
+      </button>
+      <h2>Goals</h2>
+      {goalsFailed && <p className="error">Not loaded</p>}
+      {goals.map((goal) => (
+        <button
+          key={goal.id}
+          aria-current={page.name === 'goal' && page.goalId === goal.id ? 'page' : undefined}
+          onClick={() => onSelect({ name: 'goal', goalId: goal.id })}
+        >
+          <span className="dot" style={{ background: goalColor(goal.id) }} />
+          {goal.domain}
+          {goal.tasksLeft > 0 && <span className="count">{goal.tasksLeft}</span>}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+export default Menu

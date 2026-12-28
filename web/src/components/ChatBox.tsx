@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { sendMessage } from '../api'
+import ErrorMessage from './ErrorMessage'
 
 // onFinished: tells the parent that the coach may have changed today's tasks.
 function ChatBox({ onFinished }: { onFinished: () => void }) {
@@ -25,23 +26,27 @@ function ChatBox({ onFinished }: { onFinished: () => void }) {
     }
   }
 
+  const nothingYet = !waiting && !reply && !error
+
   return (
     <section className="chat">
+      <h2>Coach</h2>
+      <div role="status">
+        {nothingYet && <p>Tell me how much time you have, and I will plan your day.</p>}
+        {waiting && <p>The coach is thinking...</p>}
+        {reply && <p className="reply">{reply}</p>}
+      </div>
+      {error && <ErrorMessage text={error} />}
       <form onSubmit={handleSubmit}>
         <input
           aria-label="Message to the coach"
-          placeholder="I have 45 min, chess and guitar please"
+          placeholder="I have 45 minutes"
           value={message}
           onChange={(event) => setMessage(event.target.value)}
           disabled={waiting}
         />
-        <button disabled={waiting || message.trim() === ''}>Plan</button>
+        <button className="primary" disabled={waiting || message.trim() === ''}>Send</button>
       </form>
-      <div role="status">
-        {waiting && <p>The coach is thinking...</p>}
-        {reply && <p className="reply">{reply}</p>}
-      </div>
-      {error && <p className="error" role="alert">{error}</p>}
     </section>
   )
 }

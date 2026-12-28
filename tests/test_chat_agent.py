@@ -8,6 +8,7 @@ import pytest
 from coach.chat.agent import STOPPED_REPLY, Agent
 from coach.chat.planning_tools import planning_tools
 from coach.chat.tool import tool
+from coach.models import TaskDetails
 from coach.storage.sqlite import SqliteDatabase
 from tests.fake_openai import (
     FakeClient,
@@ -108,6 +109,36 @@ def test_agent_stops_when_the_model_never_does(database):
 
     assert run_chat("Hello", database, client) == STOPPED_REPLY
     assert len(client.inputs) == 8
+
+
+def test_model_can_change_and_delete_a_task(database):
+    database.create_task(TaskDetails(1, "Play one slow game", 60, date.today()))
+    database.create_task(TaskDetails(1, "Solve 5 puzzles", 15, date.today()))
+    change = {
+        "task_id": 1,
+        "goal_id": 1,
+        "description": "Play one slow game",
+        "duration_minutes": 30,
+        "planned_for": None,
+    }
+    client = FakeClient(
+        calls_tools(
+            tool_call("a", "update_task", json.dumps(change)),
+            tool_call("b", "delete_task", '{"task_id": 2}'),
+            tool_call("c", "delete_task", '{"task_id": 999}'),
+            tool_call("d", "list_open_tasks", '{"goal_id": 1}'),
+        ),
+        replies("Done."),
+    )
+
+    run_chat("30 min instead, some day, and no puzzles", database, client)
+
+    results = tool_results(client.inputs[1])
+    assert results["b"] == "Deleted"
+    assert "999" in results["c"]["error"]
+    assert [(t["duration_minutes"], t["planned_for"]) for t in results["d"]] == [
+        (30, None)
+    ]
 
 
 def test_agent_works_with_any_tool():

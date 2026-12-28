@@ -8,15 +8,16 @@ from datetime import date, datetime
 from typing import Annotated
 
 import openai
-from fastapi import Depends, FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, StringConstraints
 
 from coach.chat.agent import Agent
 from coach.chat.planning_tools import planning_tools
-from coach.chat.prompts import CHAT_SYSTEM_PROMPT
+from coach.chat.prompts import chat_instructions
 from coach.config import settings
-from coach.models import Goal, Task
-from coach.storage.database import Database
+from coach.models import Task, TaskDetails
+from coach.storage.database import Database, UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
 
 logger = logging.getLogger(__name__)
@@ -52,10 +53,20 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="AI Personal Coach", lifespan=lifespan)
 
 
+class GoalResponse(BaseModel):
+    """Same fields as `Goal` in web/src/types.ts."""
+
+    id: int
+    domain: str
+    description: str
+    tasksLeft: int
+
+
 class TaskResponse(BaseModel):
     """The JSON sent to React. Same fields as `Task` in web/src/types.ts."""
 
     id: int
+    goalId: int
     domain: str
     description: str
     durationMinutes: int
@@ -63,7 +74,24 @@ class TaskResponse(BaseModel):
     completedAt: datetime | None
 
 
-class TaskUpdate(BaseModel):
+class TaskRequest(BaseModel):
+    """The JSON received from React. Same fields as `TaskDetails` in types.ts."""
+
+    goalId: int
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    durationMinutes: int = Field(ge=5)
+    plannedFor: date | None
+
+    def to_details(self) -> TaskDetails:
+        return TaskDetails(
+            goal_id=self.goalId,
+            description=self.description,
+            duration_minutes=self.durationMinutes,
+            planned_for=self.plannedFor,
+        )
+
+
+class TaskProgress(BaseModel):
     done: bool
 
 
@@ -78,6 +106,7 @@ class ChatReply(BaseModel):
 def _to_response(task: Task) -> TaskResponse:
     return TaskResponse(
         id=task.id,
+        goalId=task.goal_id,
         domain=task.domain,
         description=task.description,
         durationMinutes=task.duration_minutes,
@@ -86,9 +115,27 @@ def _to_response(task: Task) -> TaskResponse:
     )
 
 
+@app.exception_handler(UnknownGoalError)
+def unknown_goal(_: Request, error: UnknownGoalError) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(error)})
+
+
 @app.get("/goals")
-def get_goals(database: DatabaseDep) -> list[Goal]:
-    return database.list_goals()
+def get_goals(database: DatabaseDep) -> list[GoalResponse]:
+    return [
+        GoalResponse(
+            id=goal.id,
+            domain=goal.domain,
+            description=goal.description,
+            tasksLeft=goal.tasks_left,
+        )
+        for goal in database.list_goals()
+    ]
+
+
+@app.get("/goals/{goal_id}/tasks")
+def get_goal_tasks(goal_id: int, database: DatabaseDep) -> list[TaskResponse]:
+    return [_to_response(task) for task in database.list_by_goal(goal_id)]
 
 
 @app.get("/tasks/today")
@@ -96,21 +143,55 @@ def get_today(database: DatabaseDep) -> list[TaskResponse]:
     return [_to_response(task) for task in database.list_today(date.today())]
 
 
-@app.patch("/tasks/{task_id}")
+@app.get("/tasks/completed")
+def get_completed(
+    database: DatabaseDep,
+    first: Annotated[date, Query(alias="from")],
+    last: Annotated[date, Query(alias="to")],
+) -> list[TaskResponse]:
+    """For example /tasks/completed?from=2026-12-01&to=2026-12-31."""
+    return [_to_response(task) for task in database.list_completed(first, last)]
+
+
+@app.post("/tasks", status_code=201)
+def create_task(request: TaskRequest, database: DatabaseDep) -> TaskResponse:
+    return _to_response(database.create_task(request.to_details()))
+
+
+@app.put("/tasks/{task_id}")
 def update_task(
-    task_id: int, update: TaskUpdate, database: DatabaseDep
+    task_id: int, request: TaskRequest, database: DatabaseDep
 ) -> TaskResponse:
-    task = database.set_completed(task_id, datetime.now() if update.done else None)
+    task = database.update_task(task_id, request.to_details())
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return _to_response(task)
 
 
+@app.patch("/tasks/{task_id}")
+def set_progress(
+    task_id: int, progress: TaskProgress, database: DatabaseDep
+) -> TaskResponse:
+    task = database.set_completed(task_id, datetime.now() if progress.done else None)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return _to_response(task)
+
+
+@app.delete("/tasks/{task_id}", status_code=204)
+def delete_task(task_id: int, database: DatabaseDep) -> None:
+    if not database.delete_task(task_id):
+        raise HTTPException(status_code=404, detail="Task not found")
+
+
 @app.post("/chat")
 def chat(request: ChatRequest, database: DatabaseDep, client: OpenAIDep) -> ChatReply:
-    """Give the message to the agent. It may add tasks to today's plan."""
+    """Give the message to the agent. It may add, change or delete tasks."""
     agent = Agent(
-        client, settings.chat_model, CHAT_SYSTEM_PROMPT, planning_tools(database)
+        client,
+        settings.chat_model,
+        chat_instructions(date.today()),
+        planning_tools(database),
     )
     try:
         return ChatReply(reply=agent.run(request.message))

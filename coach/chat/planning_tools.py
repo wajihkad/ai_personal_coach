@@ -1,15 +1,31 @@
 from __future__ import annotations
 
-# The tools the coach uses to plan the day. The model reads the docstrings and
+# The tools the coach uses to manage the tasks. The model reads the docstrings and
 # the Field descriptions, so write them for the model.
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
 from typing import Annotated
 
 from pydantic import Field
 
 from coach.chat.tool import Tool, ToolError, tool
-from coach.models import Goal, Task
+from coach.models import Goal, Task, TaskDetails
 from coach.storage.database import Database, UnknownGoalError
+
+GoalId = Annotated[
+    int, Field(description="An id returned by list_goals. Never guess it.")
+]
+TaskId = Annotated[
+    int, Field(description="An id returned by list_today or list_open_tasks.")
+]
+Description = Annotated[
+    str, Field(min_length=1, description="A few words. Example: Play one slow game")
+]
+Minutes = Annotated[int, Field(ge=5)]
+PlannedFor = Annotated[
+    date | None, Field(description="The day to do it, or null for some day.")
+]
 
 
 def planning_tools(database: Database) -> list[Tool]:
@@ -27,21 +43,59 @@ def planning_tools(database: Database) -> list[Tool]:
         return database.list_today(date.today())
 
     @tool
-    def create_task(
-        goal_id: Annotated[
-            int, Field(description="An id returned by list_goals. Never guess it.")
-        ],
-        description: Annotated[
-            str, Field(description="A few words. Example: Play one slow game")
-        ],
-        duration_minutes: Annotated[int, Field(ge=5)],
-    ) -> Task:
-        """Save one new task in today's plan. Call it once per task."""
-        try:
-            return database.create_task(
-                goal_id, description, duration_minutes, planned_for=date.today()
-            )
-        except UnknownGoalError as error:
-            raise ToolError(f"{error}. Call list_goals to get the ids.") from error
+    def list_open_tasks(goal_id: GoalId) -> list[Task]:
+        """List all the unfinished tasks of one goal, on any day or without a day."""
+        return [t for t in database.list_by_goal(goal_id) if t.completed_at is None]
 
-    return [list_goals, list_today, create_task]
+    @tool
+    def create_task(
+        goal_id: GoalId,
+        description: Description,
+        duration_minutes: Minutes,
+        planned_for: PlannedFor,
+    ) -> Task:
+        """Save one new task. Call it once per task."""
+        details = TaskDetails(goal_id, description, duration_minutes, planned_for)
+        with _explain_unknown_goal():
+            return database.create_task(details)
+
+    @tool
+    def update_task(
+        task_id: TaskId,
+        goal_id: GoalId,
+        description: Description,
+        duration_minutes: Minutes,
+        planned_for: PlannedFor,
+    ) -> Task:
+        """Change a task. Every value is replaced: repeat those that stay the same."""
+        details = TaskDetails(goal_id, description, duration_minutes, planned_for)
+        with _explain_unknown_goal():
+            task = database.update_task(task_id, details)
+        if task is None:
+            raise ToolError(f"There is no task with id {task_id}")
+        return task
+
+    @tool
+    def delete_task(task_id: TaskId) -> str:
+        """Delete a task for good."""
+        if not database.delete_task(task_id):
+            raise ToolError(f"There is no task with id {task_id}")
+        return "Deleted"
+
+    return [
+        list_goals,
+        list_today,
+        list_open_tasks,
+        create_task,
+        update_task,
+        delete_task,
+    ]
+
+
+@contextmanager
+def _explain_unknown_goal() -> Iterator[None]:
+    """Tell the model how to correct a wrong goal_id."""
+    try:
+        yield
+    except UnknownGoalError as error:
+        raise ToolError(f"{error}. Call list_goals to get the ids.") from error

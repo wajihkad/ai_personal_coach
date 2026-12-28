@@ -1,19 +1,51 @@
-import type { Task } from '../types'
+import { useState } from 'react'
+import { deleteTask, setTaskDone, updateTask } from '../api'
+import { isDone } from '../tasks'
+import type { Goal, Save, Task, TaskDetails } from '../types'
+import TaskForm from './TaskForm'
+import TaskRow from './TaskRow'
 
-function TaskItem({ task, onToggle }: { task: Task; onToggle: (task: Task) => void }) {
-  const done = task.completedAt !== null
+type Props = {
+  task: Task
+  goals: Goal[]
+  save: Save
+  hide?: 'day' | 'goal'
+}
+
+// One task of a list: a row, or a form while the user edits it.
+function TaskItem({ task, goals, save, hide }: Props) {
+  const [editing, setEditing] = useState(false)
+
+  function handleToggle() {
+    save(setTaskDone(task.id, !isDone(task)))
+  }
+
+  async function handleSubmit(details: TaskDetails) {
+    const saved = await save(updateTask(task.id, details))
+    if (saved) setEditing(false)
+  }
+
+  function handleDelete() {
+    save(deleteTask(task.id))
+  }
+
+  if (editing) {
+    return (
+      <li>
+        <TaskForm
+          initial={task}
+          goals={goals}
+          onSubmit={handleSubmit}
+          onCancel={() => setEditing(false)}
+          onDelete={handleDelete}
+        />
+      </li>
+    )
+  }
 
   return (
-    <li className={done ? 'done' : ''}>
-      <input
-        type="checkbox"
-        aria-label={task.description}
-        checked={done}
-        onChange={() => onToggle(task)}
-      />
-      <span className="domain">{task.domain}</span>
-      <span className="description">{task.description}</span>
-      <span>{task.durationMinutes} min</span>
+    <li>
+      <TaskRow task={task} hide={hide} onToggle={handleToggle} onEdit={() => setEditing(true)} />
     </li>
   )
 }

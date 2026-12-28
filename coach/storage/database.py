@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Protocol
 
-from coach.models import Goal, Task
+from coach.models import Goal, Task, TaskDetails
 
 
 class UnknownGoalError(Exception):
@@ -22,14 +22,24 @@ class Database(Protocol):
         """What is left to do, planned for today or before, and what was done today."""
         ...
 
-    def create_task(
-        self,
-        goal_id: int,
-        description: str,
-        duration_minutes: int,
-        planned_for: date | None,
-    ) -> Task:
+    def list_completed(self, first: date, last: date) -> list[Task]:
+        """What was done between two days, both included. The most recent first."""
+        ...
+
+    def list_by_goal(self, goal_id: int) -> list[Task]:
+        """What is done, the most recent first, then what is left, the next first."""
+        ...
+
+    def create_task(self, details: TaskDetails) -> Task:
         """Raises UnknownGoalError if the goal is unknown."""
+        ...
+
+    def update_task(self, task_id: int, details: TaskDetails) -> Task | None:
+        """None if the task is unknown. Raises UnknownGoalError if the goal is."""
+        ...
+
+    def delete_task(self, task_id: int) -> bool:
+        """False if the task is unknown."""
         ...
 
     def set_completed(self, task_id: int, completed_at: datetime | None) -> Task | None:

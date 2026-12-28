@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # A fake OpenAI client for the tests: no network, no API key.
 import json
+from datetime import date
 from types import SimpleNamespace
 
 from openai.types.responses import ResponseFunctionToolCall
@@ -34,6 +35,7 @@ def create_task_call(call_id: str, goal_id: int, description: str, minutes: int)
         "goal_id": goal_id,
         "description": description,
         "duration_minutes": minutes,
+        "planned_for": date.today().isoformat(),
     }
     return tool_call(call_id, "create_task", json.dumps(arguments))
 

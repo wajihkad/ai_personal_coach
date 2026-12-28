@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
+from coach.models import TaskDetails
 from coach.storage.database import UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
 from tests.conftest import add_sample_tasks
@@ -31,7 +32,7 @@ def test_new_database_has_goals_but_no_tasks(database):
 
 
 def test_create_task(database):
-    created = database.create_task(2, "Practise chord changes", 20, TODAY)
+    created = database.create_task(TaskDetails(2, "Practise chord changes", 20, TODAY))
     assert created.domain == "Guitar"  # read from the goal
     assert created.planned_for == TODAY
     assert created.completed_at is None
@@ -40,22 +41,22 @@ def test_create_task(database):
 
 def test_create_task_with_unknown_goal_is_rejected(database):
     with pytest.raises(UnknownGoalError, match="999"):
-        database.create_task(999, "Play", 30, TODAY)
+        database.create_task(TaskDetails(999, "Play", 30, TODAY))
     assert database.list_today(TODAY) == []
 
 
 def test_today_keeps_what_was_not_done_before(database):
-    database.create_task(1, "Today", 10, TODAY)
-    database.create_task(1, "Yesterday", 10, YESTERDAY)
-    database.create_task(1, "Tomorrow", 10, TOMORROW)
-    database.create_task(1, "Some day", 10, None)
+    database.create_task(TaskDetails(1, "Today", 10, TODAY))
+    database.create_task(TaskDetails(1, "Yesterday", 10, YESTERDAY))
+    database.create_task(TaskDetails(1, "Tomorrow", 10, TOMORROW))
+    database.create_task(TaskDetails(1, "Some day", 10, None))
     assert descriptions(database.list_today(TODAY)) == ["Yesterday", "Today"]
 
 
 def test_today_shows_what_was_done_today_only(database):
-    old = database.create_task(1, "Done yesterday", 10, YESTERDAY)
-    late = database.create_task(1, "Late, done today", 10, YESTERDAY)
-    early = database.create_task(1, "Early, done today", 10, TOMORROW)
+    old = database.create_task(TaskDetails(1, "Done yesterday", 10, YESTERDAY))
+    late = database.create_task(TaskDetails(1, "Late, done today", 10, YESTERDAY))
+    early = database.create_task(TaskDetails(1, "Early, done today", 10, TOMORROW))
     database.set_completed(old.id, datetime(2026, 12, 27, 23, 59))
     database.set_completed(late.id, datetime(2026, 12, 28, 0, 0))
     database.set_completed(early.id, datetime(2026, 12, 28, 23, 59))
@@ -63,6 +64,65 @@ def test_today_shows_what_was_done_today_only(database):
         "Late, done today",
         "Early, done today",
     ]
+
+
+def test_list_completed_includes_both_days(database):
+    for day in (26, 27, 28):
+        task = database.create_task(TaskDetails(1, f"Done on {day}", 10, None))
+        database.set_completed(task.id, datetime(2026, 12, day, 23, 59))
+    database.create_task(TaskDetails(1, "Not done", 10, YESTERDAY))
+
+    done = database.list_completed(YESTERDAY, TODAY)
+
+    assert descriptions(done) == ["Done on 28", "Done on 27"]
+
+
+def test_list_by_goal_puts_the_tasks_without_a_date_last(database):
+    database.create_task(TaskDetails(1, "Some day", 10, None))
+    database.create_task(TaskDetails(1, "Tomorrow", 10, TOMORROW))
+    database.create_task(TaskDetails(2, "Another goal", 10, TODAY))
+    assert descriptions(database.list_by_goal(1)) == ["Tomorrow", "Some day"]
+
+
+def test_list_by_goal_gives_the_last_done_first(database):
+    for day in (26, 28, 27):
+        task = database.create_task(TaskDetails(1, f"Done on {day}", 10, None))
+        database.set_completed(task.id, datetime(2026, 12, day, 9, 0))
+    assert descriptions(database.list_by_goal(1)) == [
+        "Done on 28",
+        "Done on 27",
+        "Done on 26",
+    ]
+
+
+def test_goals_count_only_the_tasks_left(database):
+    add_sample_tasks(database)
+    database.create_task(TaskDetails(1, "Another one", 10, None))
+    database.set_completed(3, datetime.now())
+    assert [goal.tasks_left for goal in database.list_goals()] == [2, 1, 0]
+
+
+def test_update_task_keeps_its_progress(database):
+    task = database.create_task(TaskDetails(1, "Play", 30, TODAY))
+    database.set_completed(task.id, datetime(2026, 12, 28, 10, 0))
+    updated = database.update_task(task.id, TaskDetails(2, "Practise", 15, None))
+    assert (updated.domain, updated.description) == ("Guitar", "Practise")
+    assert (updated.duration_minutes, updated.planned_for) == (15, None)
+    assert updated.completed_at == datetime(2026, 12, 28, 10, 0)
+
+
+def test_update_task_with_unknown_ids(database):
+    task = database.create_task(TaskDetails(1, "Play", 30, TODAY))
+    assert database.update_task(999, TaskDetails(1, "Play", 30, TODAY)) is None
+    with pytest.raises(UnknownGoalError, match="999"):
+        database.update_task(task.id, TaskDetails(999, "Play", 30, TODAY))
+
+
+def test_delete_task(database):
+    task = database.create_task(TaskDetails(1, "Play", 30, TODAY))
+    assert database.delete_task(task.id) is True
+    assert database.delete_task(task.id) is False
+    assert database.list_today(TODAY) == []
 
 
 def test_set_completed_changes_only_one_task(database):

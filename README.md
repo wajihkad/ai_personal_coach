@@ -5,6 +5,9 @@ A coach that plans your day across everything you are learning: chess, guitar, p
 Write one sentence, such as "I have 45 min, chess and guitar please". The coach picks the tasks, saves
 them, and they appear in your Today list, ready to tick off.
 
+It is also a task manager: add, change and delete tasks yourself, look at one goal, or find what you did on
+any day in History.
+
 ## How it works
 
 ```
@@ -13,7 +16,7 @@ React (web/)  ->  REST API (coach/api/)  ->  agent (coach/chat/)  ->  OpenAI
                          +---- SQLite (coach/storage/)
 ```
 
-The agent is a loop: the model picks a tool (list the goals, list today's tasks, create a task), the
+The agent is a loop: the model picks a tool (list the goals, create a task, change a task...), the
 code runs it and gives back the result, until the model replies.
 
 ## Install

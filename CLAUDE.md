@@ -18,13 +18,13 @@ ai_personal_coach/
 ├── pyproject.toml           # dependencies and project metadata
 ├── coach/
 │   ├── config.py            # loads config.toml and .env
-│   ├── models.py            # Goal, Task
+│   ├── models.py            # Goal, TaskDetails, Task
 │   ├── api/
 │   │   └── app.py           # FastAPI endpoints used by the web app
 │   ├── chat/                # the chat agent
 │   │   ├── agent.py         # Agent: the loop, works with any list of tools
 │   │   ├── tool.py          # @tool: turns a function into a tool
-│   │   ├── planning_tools.py # the tools: list goals, list today, create a task
+│   │   ├── planning_tools.py # the tools: list, create, change and delete tasks
 │   │   └── prompts.py       # the instructions given to the model
 │   └── storage/
 │       ├── database.py      # Database interface: what the app needs from a database
@@ -32,7 +32,13 @@ ai_personal_coach/
 ├── data/                    # SQLite database, ignored by Git
 ├── plans/                   # the big picture and the daily plans
 ├── tests/                   # fake_openai.py is the fake model used by the tests
-└── web/                     # React app
+└── web/src/                 # React app
+    ├── App.tsx              # the menu, the current page and the coach
+    ├── api.ts               # all the calls to the API
+    ├── useTasks.ts          # loads a list of tasks
+    ├── tasks.ts, dates.ts   # small functions without React
+    ├── pages/               # Today, History, a goal
+    └── components/          # what the pages are made of
 ```
 
 If you add a module, update this layout.
@@ -67,6 +73,15 @@ If you add a module, update this layout.
 - What the agent plans is saved through its tools, never parsed from its reply.
 - Prompts live in `prompts.py`.
 - The OpenAI client is passed as a parameter, so tests can replace it.
+
+## Web app (`web/src/`)
+
+- Plain CSS, no library. The colours are variables in `index.css`, for light and dark mode.
+- Write a component in this order: props, `useState`, `handle...` functions, `return`. No logic of more than
+  one line inside the JSX, and one component per file.
+- Bright colours are only for the goals, with `goalColor()`.
+- Change data with `save()` from `App.tsx`: it shows the error, or reloads the screen.
+- In JSON, names are in camelCase (`plannedFor`). In Python, they are in snake_case.
 
 ## Configuration
 

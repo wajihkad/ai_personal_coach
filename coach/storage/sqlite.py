@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
 
-from coach.models import Goal, Task
+from coach.models import Goal, Task, TaskDetails
 from coach.storage.database import UnknownGoalError
 
 _CREATE_GOALS = """
@@ -39,6 +39,14 @@ SELECT
     id, goal_id, description, duration_minutes, date || 'T00:00:00', date,
     CASE WHEN status = 'done' THEN date || 'T00:00:00' END
 FROM actions
+"""
+
+_SELECT_GOALS = """
+SELECT goals.*, COUNT(tasks.id) AS tasks_left
+FROM goals
+LEFT JOIN tasks ON tasks.goal_id = goals.id AND tasks.completed_at IS NULL
+GROUP BY goals.id
+ORDER BY goals.id
 """
 
 # Each task with the domain of its goal. Add a WHERE to choose which tasks.
@@ -90,49 +98,87 @@ class SqliteDatabase:
 
     def list_goals(self) -> list[Goal]:
         with self.connect() as connection:
-            rows = connection.execute("SELECT * FROM goals ORDER BY id").fetchall()
+            rows = connection.execute(_SELECT_GOALS).fetchall()
         return [_to_goal(row) for row in rows]
 
     def list_today(self, today: date) -> list[Task]:
+        return self._list_tasks(
+            """
+            WHERE (tasks.completed_at IS NULL AND tasks.planned_for <= :today)
+               OR date(tasks.completed_at) = :today
+            ORDER BY tasks.planned_for, tasks.id
+            """,
+            {"today": today.isoformat()},
+        )
+
+    def list_completed(self, first: date, last: date) -> list[Task]:
+        return self._list_tasks(
+            """
+            WHERE date(tasks.completed_at) BETWEEN :first AND :last
+            ORDER BY tasks.completed_at DESC, tasks.id DESC
+            """,
+            {"first": first.isoformat(), "last": last.isoformat()},
+        )
+
+    def list_by_goal(self, goal_id: int) -> list[Task]:
+        # "planned_for IS NULL" is 0 or 1: the tasks without a date go last.
+        return self._list_tasks(
+            """
+            WHERE tasks.goal_id = :goal_id
+            ORDER BY tasks.completed_at DESC,
+                     tasks.planned_for IS NULL, tasks.planned_for, tasks.id
+            """,
+            {"goal_id": goal_id},
+        )
+
+    def _list_tasks(self, where: str, values: dict) -> list[Task]:
+        """`where` is SQL written in this file. What the user typed goes in `values`."""
         with self.connect() as connection:
-            rows = connection.execute(
-                _SELECT_TASKS
-                + """
-                WHERE (tasks.completed_at IS NULL AND tasks.planned_for <= :today)
-                   OR date(tasks.completed_at) = :today
-                ORDER BY tasks.planned_for, tasks.id
-                """,
-                {"today": today.isoformat()},
-            ).fetchall()
+            rows = connection.execute(_SELECT_TASKS + where, values).fetchall()
         return [_to_task(row) for row in rows]
 
-    def create_task(
-        self,
-        goal_id: int,
-        description: str,
-        duration_minutes: int,
-        planned_for: date | None,
-    ) -> Task:
-        try:
-            with self.connect() as connection:
-                cursor = connection.execute(
-                    "INSERT INTO tasks"
-                    " (goal_id, description, duration_minutes, created_at, planned_for)"
-                    " VALUES (?, ?, ?, ?, ?)",
-                    (
-                        goal_id,
-                        description,
-                        duration_minutes,
-                        _to_text(datetime.now()),
-                        planned_for.isoformat() if planned_for else None,
-                    ),
-                )
-                row = _find_task(connection, cursor.lastrowid)
-        except sqlite3.IntegrityError as error:
-            if error.sqlite_errorname != "SQLITE_CONSTRAINT_FOREIGNKEY":
-                raise
-            raise UnknownGoalError(f"There is no goal with id {goal_id}") from error
+    def create_task(self, details: TaskDetails) -> Task:
+        with _check_goal(details.goal_id), self.connect() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO tasks
+                    (goal_id, description, duration_minutes, created_at, planned_for)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    details.goal_id,
+                    details.description,
+                    details.duration_minutes,
+                    _to_text(datetime.now()),
+                    _day_to_text(details.planned_for),
+                ),
+            )
+            row = _find_task(connection, cursor.lastrowid)
         return _to_task(row)
+
+    def update_task(self, task_id: int, details: TaskDetails) -> Task | None:
+        with _check_goal(details.goal_id), self.connect() as connection:
+            connection.execute(
+                """
+                UPDATE tasks
+                SET goal_id = ?, description = ?, duration_minutes = ?, planned_for = ?
+                WHERE id = ?
+                """,
+                (
+                    details.goal_id,
+                    details.description,
+                    details.duration_minutes,
+                    _day_to_text(details.planned_for),
+                    task_id,
+                ),
+            )
+            row = _find_task(connection, task_id)
+        return _to_task(row) if row else None
+
+    def delete_task(self, task_id: int) -> bool:
+        with self.connect() as connection:
+            cursor = connection.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        return cursor.rowcount > 0
 
     def set_completed(self, task_id: int, completed_at: datetime | None) -> Task | None:
         with self.connect() as connection:
@@ -142,6 +188,17 @@ class SqliteDatabase:
             )
             row = _find_task(connection, task_id)
         return _to_task(row) if row else None
+
+
+@contextmanager
+def _check_goal(goal_id: int) -> Iterator[None]:
+    """Turn the foreign key error of SQLite into an error of the app."""
+    try:
+        yield
+    except sqlite3.IntegrityError as error:
+        if error.sqlite_errorname != "SQLITE_CONSTRAINT_FOREIGNKEY":
+            raise
+        raise UnknownGoalError(f"There is no goal with id {goal_id}") from error
 
 
 def _table_exists(connection: sqlite3.Connection, name: str) -> bool:
@@ -162,8 +219,17 @@ def _to_text(moment: datetime) -> str:
     return moment.isoformat(timespec="seconds")
 
 
+def _day_to_text(day: date | None) -> str | None:
+    return day.isoformat() if day else None
+
+
 def _to_goal(row: sqlite3.Row) -> Goal:
-    return Goal(id=row["id"], domain=row["domain"], description=row["description"])
+    return Goal(
+        id=row["id"],
+        domain=row["domain"],
+        description=row["description"],
+        tasks_left=row["tasks_left"],
+    )
 
 
 def _to_task(row: sqlite3.Row) -> Task:

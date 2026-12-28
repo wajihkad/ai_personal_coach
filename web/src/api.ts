@@ -1,27 +1,39 @@
-import type { Goal, Task } from './types'
+import type { Goal, Task, TaskDetails } from './types'
 
 // Vite forwards /api/... to the Python API (see vite.config.ts).
+async function request(method: string, path: string, body?: unknown): Promise<Response> {
+  const response = await fetch(`/api/${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!response.ok) throw new Error(`${method} /${path} failed: ${response.status}`)
+  return response
+}
 
 export async function fetchGoals(): Promise<Goal[]> {
-  const response = await fetch('/api/goals')
-  if (!response.ok) throw new Error(`GET /goals failed: ${response.status}`)
-  return response.json()
+  return (await request('GET', 'goals')).json()
 }
 
-export async function fetchToday(): Promise<Task[]> {
-  const response = await fetch('/api/tasks/today')
-  if (!response.ok) throw new Error(`GET /tasks/today failed: ${response.status}`)
-  return response.json()
+// path: tasks/today, tasks/completed?from=...&to=... or goals/1/tasks
+export async function fetchTasks(path: string): Promise<Task[]> {
+  return (await request('GET', path)).json()
 }
 
-export async function setTaskDone(id: number, done: boolean): Promise<Task> {
-  const response = await fetch(`/api/tasks/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ done }),
-  })
-  if (!response.ok) throw new Error(`PATCH /tasks/${id} failed: ${response.status}`)
-  return response.json()
+export function createTask(details: TaskDetails) {
+  return request('POST', 'tasks', details)
+}
+
+export function updateTask(id: number, details: TaskDetails) {
+  return request('PUT', `tasks/${id}`, details)
+}
+
+export function setTaskDone(id: number, done: boolean) {
+  return request('PATCH', `tasks/${id}`, { done })
+}
+
+export function deleteTask(id: number) {
+  return request('DELETE', `tasks/${id}`)
 }
 
 export async function sendMessage(message: string): Promise<string> {

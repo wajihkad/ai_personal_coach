@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchToday, updateStatus } from './api'
 import ActionItem from './components/ActionItem'
+import ChatBox from './components/ChatBox'
 import type { Action } from './types'
 import './App.css'
 
@@ -16,6 +17,15 @@ function App() {
       .catch(() => setError("Could not load today's actions. Is the API running?"))
       .finally(() => setLoading(false))
   }, [])
+
+  async function reloadToday() {
+    try {
+      setActions(await fetchToday())
+      setError('')
+    } catch {
+      setError("Could not load today's actions. Is the API running?")
+    }
+  }
 
   async function toggleAction(id: number) {
     const action = actions.find((action) => action.id === id)
@@ -35,6 +45,7 @@ function App() {
   return (
     <main>
       <h1>Today</h1>
+      <ChatBox onFinished={reloadToday} />
       {error && <p className="error" role="alert">{error}</p>}
       {loading && <p>Loading...</p>}
       {!loading && !error && actions.length === 0 && <p>No actions for today.</p>}

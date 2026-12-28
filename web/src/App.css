@@ -36,3 +36,28 @@ li {
 .error {
   color: #c0392b;
 }
+
+.chat {
+  margin-bottom: 32px;
+}
+
+.chat form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.chat input {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat input,
+.chat button {
+  font: inherit;
+  padding: 8px 12px;
+}
+
+.reply {
+  white-space: pre-line;
+}

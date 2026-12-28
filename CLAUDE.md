@@ -41,6 +41,11 @@ ai_personal_coach/
 │   ├── api/
 │   │   └── app.py           # FastAPI endpoints used by the web app
 │   ├── agent.py             # agent loop: loads context, calls LLM, returns a card
+│   ├── chat/                # the chat agent
+│   │   ├── __init__.py
+│   │   ├── agent.py         # Agent: the loop, works with any list of tools
+│   │   ├── tool.py          # @tool: turns a function into a tool
+│   │   └── planning_tools.py # the tools: list goals, list today, create an action
 │   ├── prompts.py           # all system prompts and tool schemas
 │   ├── cli.py               # CLI commands (checkin, today, week, profile, history)
 │   ├── config.py            # loads config.toml and .env
@@ -63,6 +68,8 @@ ai_personal_coach/
     ├── test_sqlite.py
     ├── test_api.py
     ├── test_agent.py
+    ├── test_chat_agent.py
+    ├── test_chat_tool.py
     └── test_cli.py
 ```
 
@@ -107,6 +114,18 @@ Do not create files outside this layout without a good reason. If you add a new 
 
 ---
 
+## Chat agent (`coach/chat/`)
+
+- Uses the OpenAI Responses API, with a hand-written loop limited to `max_turns`. No agent framework.
+- The model comes from `chat_model` in `config.toml`.
+- `Agent` knows no tool: it receives a list. Do not add a global registry.
+- Write a tool as a typed function with a docstring and `@tool`, in `planning_tools.py`. The schema is generated: never write it by hand.
+- `Tool` is the one dataclass allowed outside `models.py`, because it is part of the agent and not data.
+- In a tool, raise `ToolError` for a mistake the model can correct: it is sent back as the tool result. Let real bugs raise.
+- It replies to the user in plain text. What it plans is saved through its tools, never parsed from the reply.
+
+---
+
 ## LLM & Prompts (`coach/prompts.py`)
 
 - Use the `openai` Python SDK. No other LLM client library.
@@ -124,7 +143,7 @@ Do not create files outside this layout without a good reason. If you add a new 
 - `config.py` exposes a single `Settings` object (dataclass or simple namespace) loaded at import time. All other modules import from `config.py` — never read `config.toml` or `os.environ` directly elsewhere.
 - Required config keys (see SPEC.md § 11):
   `data_dir`, `log_dir`, `week_end_day`, `morning_run_time`, `evening_nudge_time`,
-  `milestone_streak_threshold`, `max_daily_actions`, `history_window_days`,
+  `milestone_streak_threshold`, `max_daily_actions`, `history_window_days`, `chat_model`,
   `enable_calendar`, `enable_todoist`, `enable_telegram`, `enable_lichess`
 
 ---
@@ -200,4 +219,4 @@ Implement in order. Do not start Level N+1 until Level N passes its acceptance c
 - Do not add features beyond the current build level.
 - Do not catch bare `Exception` — catch specific exception types.
 - Do not store secrets in `config.toml`, code, or comments.
-- Do not generate free-form text as the agent's primary output — always produce a structured card.
+- Do not generate free-form text as the primary output of `agent.py` — always produce a structured card. The chat agent may reply in plain text.

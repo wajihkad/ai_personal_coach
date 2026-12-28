@@ -31,6 +31,7 @@ class Settings:
     milestone_streak_threshold: int
     max_daily_actions: int
     history_window_days: int
+    chat_model: str
 
     # Feature flags
     enable_calendar: bool
@@ -61,6 +62,7 @@ def _load() -> Settings:
         milestone_streak_threshold=int(coach["milestone_streak_threshold"]),
         max_daily_actions=int(coach["max_daily_actions"]),
         history_window_days=int(coach["history_window_days"]),
+        chat_model=coach["chat_model"],
         enable_calendar=bool(tools["enable_calendar"]),
         enable_todoist=bool(tools["enable_todoist"]),
         enable_telegram=bool(tools["enable_telegram"]),

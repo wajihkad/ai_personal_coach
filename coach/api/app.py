@@ -12,9 +12,9 @@ from pydantic import BaseModel, Field
 
 from coach.chat.agent import Agent
 from coach.chat.planning_tools import planning_tools
+from coach.chat.prompts import CHAT_SYSTEM_PROMPT
 from coach.config import settings
 from coach.models import Action, Status
-from coach.prompts import CHAT_SYSTEM_PROMPT
 from coach.storage.database import Database
 from coach.storage.sqlite import SqliteDatabase
 
@@ -41,7 +41,10 @@ OpenAIDep = Annotated[openai.OpenAI, Depends(get_openai_client)]
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    get_database().init()  # runs once, when the API starts
+    # Runs once, when the API starts. The INFO logs show each tool call.
+    logging.basicConfig(format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger("coach").setLevel(logging.INFO)
+    get_database().init()
     yield
 
 

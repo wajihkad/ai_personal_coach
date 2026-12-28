@@ -143,4 +143,4 @@ Each step is approved before the next one starts.
 
 - Confirm Plan + Adapt as the AI focus.
 - Confirm Pydantic AI as the framework.
-- Keep the CLI, or remove it once the web app works?
+- ~~Keep the CLI?~~ Removed on 2026-12-28: the web app replaces it.

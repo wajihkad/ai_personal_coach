@@ -1,54 +1,20 @@
 from __future__ import annotations
 
 import json
-from types import SimpleNamespace
 
 import pytest
-from openai.types.responses import ResponseFunctionToolCall
 
 from coach.chat.agent import STOPPED_REPLY, Agent
 from coach.chat.planning_tools import planning_tools
 from coach.chat.tool import tool
 from coach.storage.sqlite import SqliteDatabase
-
-
-class FakeClient:
-    """Plays the model: gives the prepared responses one by one, and keeps what
-    it received in `inputs`. The last response is repeated if the agent goes on."""
-
-    def __init__(self, *responses: SimpleNamespace) -> None:
-        self._responses = list(responses)
-        self.inputs: list[list] = []
-        self.responses = SimpleNamespace(create=self._create)
-
-    def _create(self, *, input: list, **_) -> SimpleNamespace:
-        self.inputs.append(list(input))  # a copy: the agent keeps adding to its list
-        if len(self._responses) > 1:
-            return self._responses.pop(0)
-        return self._responses[0]
-
-
-def tool_call(call_id: str, name: str, arguments: str = "{}"):
-    return ResponseFunctionToolCall(
-        type="function_call", call_id=call_id, name=name, arguments=arguments
-    )
-
-
-def create_action_call(call_id: str, goal_id: int, description: str, minutes: int):
-    arguments = {
-        "goal_id": goal_id,
-        "description": description,
-        "duration_minutes": minutes,
-    }
-    return tool_call(call_id, "create_action", json.dumps(arguments))
-
-
-def calls_tools(*calls) -> SimpleNamespace:
-    return SimpleNamespace(output=list(calls), output_text="")
-
-
-def replies(text: str) -> SimpleNamespace:
-    return SimpleNamespace(output=[], output_text=text)
+from tests.fake_openai import (
+    FakeClient,
+    calls_tools,
+    create_action_call,
+    replies,
+    tool_call,
+)
 
 
 def run_chat(user_text: str, database: SqliteDatabase, client: FakeClient) -> str:

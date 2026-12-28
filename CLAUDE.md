@@ -63,6 +63,7 @@ ai_personal_coach/
 ├── web/                     # React app
 └── tests/
     ├── conftest.py
+    ├── fake_openai.py       # fake OpenAI client for the chat tests
     ├── test_models.py
     ├── test_storage.py
     ├── test_sqlite.py

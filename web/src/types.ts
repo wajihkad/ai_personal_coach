@@ -1,7 +1,14 @@
-export type Action = {
+export type Goal = {
+  id: number
+  domain: string
+  description: string
+}
+
+export type Task = {
   id: number
   domain: string
   description: string
   durationMinutes: number
-  status: 'pending' | 'done'
+  plannedFor: string | null
+  completedAt: string | null // null = not done yet
 }

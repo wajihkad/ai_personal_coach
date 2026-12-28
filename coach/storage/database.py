@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 # What the app needs from a database, whatever the technology behind it.
+from datetime import date, datetime
 from typing import Protocol
 
-from coach.models import Action, Goal, Status
+from coach.models import Goal, Task
 
 
 class UnknownGoalError(Exception):
-    """The action points to a goal that does not exist."""
+    """The task points to a goal that does not exist."""
 
 
 class Database(Protocol):
@@ -17,14 +18,20 @@ class Database(Protocol):
 
     def list_goals(self) -> list[Goal]: ...
 
-    def list_today(self) -> list[Action]: ...
-
-    def create_action(
-        self, goal_id: int, description: str, duration_minutes: int
-    ) -> Action:
-        """Add an action for today. Raises UnknownGoalError if the goal is unknown."""
+    def list_today(self, today: date) -> list[Task]:
+        """What is left to do, planned for today or before, and what was done today."""
         ...
 
-    def set_status(self, action_id: int, status: Status) -> Action | None:
-        """Change the status and return the action, or None if the id is unknown."""
+    def create_task(
+        self,
+        goal_id: int,
+        description: str,
+        duration_minutes: int,
+        planned_for: date | None,
+    ) -> Task:
+        """Raises UnknownGoalError if the goal is unknown."""
+        ...
+
+    def set_completed(self, task_id: int, completed_at: datetime | None) -> Task | None:
+        """Mark the task as done, or not done with None. None if the id is unknown."""
         ...

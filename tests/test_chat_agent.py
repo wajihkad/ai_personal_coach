@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 
 import pytest
 
@@ -11,7 +12,7 @@ from coach.storage.sqlite import SqliteDatabase
 from tests.fake_openai import (
     FakeClient,
     calls_tools,
-    create_action_call,
+    create_task_call,
     replies,
     tool_call,
 )
@@ -38,12 +39,12 @@ def database(tmp_path) -> SqliteDatabase:
     return database
 
 
-def test_plan_saves_actions_and_returns_the_reply(database):
+def test_plan_saves_tasks_and_returns_the_reply(database):
     client = FakeClient(
         calls_tools(tool_call("a", "list_goals"), tool_call("b", "list_today")),
         calls_tools(
-            create_action_call("c", 1, "Play one slow game", 25),
-            create_action_call("d", 2, "Practise chord changes", 20),
+            create_task_call("c", 1, "Play one slow game", 25),
+            create_task_call("d", 2, "Practise chord changes", 20),
         ),
         replies("25 min of chess, then 20 min of guitar."),
     )
@@ -51,7 +52,7 @@ def test_plan_saves_actions_and_returns_the_reply(database):
     reply = run_chat("I have 45 min, chess and guitar please", database, client)
 
     assert reply == "25 min of chess, then 20 min of guitar."
-    today = [(a.domain, a.duration_minutes) for a in database.list_today()]
+    today = [(a.domain, a.duration_minutes) for a in database.list_today(date.today())]
     assert today == [("Chess", 25), ("Guitar", 20)]
     results = tool_results(client.inputs[-1])
     assert list(results) == ["a", "b", "c", "d"]  # every call got its result
@@ -72,25 +73,25 @@ def test_tool_call_comes_before_its_result(database):
 
 def test_model_can_correct_an_unknown_goal(database):
     client = FakeClient(
-        calls_tools(create_action_call("a", 999, "Play one slow game", 25)),
-        calls_tools(create_action_call("b", 1, "Play one slow game", 25)),
+        calls_tools(create_task_call("a", 999, "Play one slow game", 25)),
+        calls_tools(create_task_call("b", 1, "Play one slow game", 25)),
         replies("Done."),
     )
 
     assert run_chat("25 min of chess", database, client) == "Done."
     assert "999" in tool_results(client.inputs[1])["a"]["error"]
-    assert len(database.list_today()) == 1
+    assert len(database.list_today(date.today())) == 1
 
 
 @pytest.mark.parametrize(
     ("bad_call", "expected"),
     [
-        (tool_call("a", "create_action", "{oops"), "Invalid JSON"),
+        (tool_call("a", "create_task", "{oops"), "Invalid JSON"),
         (
-            tool_call("a", "create_action", '{"goal_id": 1}'),
+            tool_call("a", "create_task", '{"goal_id": 1}'),
             "description: Field required",
         ),
-        (create_action_call("a", 1, "Play", 0), "duration_minutes"),
+        (create_task_call("a", 1, "Play", 0), "duration_minutes"),
         (tool_call("a", "delete_everything"), "no tool named"),
     ],
 )
@@ -99,7 +100,7 @@ def test_bad_tool_call_is_sent_back_as_an_error(database, bad_call, expected):
 
     assert run_chat("Hello", database, client) == "Sorry."
     assert expected in tool_results(client.inputs[1])["a"]["error"]
-    assert database.list_today() == []
+    assert database.list_today(date.today()) == []
 
 
 def test_agent_stops_when_the_model_never_does(database):

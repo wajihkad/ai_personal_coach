@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { sendMessage } from '../api'
 
-// onFinished: tells the parent that the coach may have changed today's actions.
+// onFinished: tells the parent that the coach may have changed today's tasks.
 function ChatBox({ onFinished }: { onFinished: () => void }) {
   const [message, setMessage] = useState('')
   const [reply, setReply] = useState('')
@@ -21,7 +21,7 @@ function ChatBox({ onFinished }: { onFinished: () => void }) {
       setError(error instanceof Error ? error.message : 'Something went wrong.')
     } finally {
       setWaiting(false)
-      onFinished() // even after an error: some actions may already be saved
+      onFinished() // even after an error: some tasks may already be saved
     }
   }
 

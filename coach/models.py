@@ -1,14 +1,9 @@
 from __future__ import annotations
 
 # The data of the app, shared by the API, the agent and the storage.
-# Plain dataclasses and enums: no SQL and no JSON here.
+# Plain dataclasses: no SQL and no JSON here.
 from dataclasses import dataclass
-from enum import Enum
-
-
-class Status(Enum):
-    PENDING = "pending"
-    DONE = "done"
+from datetime import date, datetime
 
 
 @dataclass
@@ -19,9 +14,12 @@ class Goal:
 
 
 @dataclass
-class Action:
+class Task:
     id: int
+    goal_id: int
     domain: str
     description: str
     duration_minutes: int
-    status: Status
+    created_at: datetime
+    planned_for: date | None  # when to do it, None = some day
+    completed_at: datetime | None  # when it was done, None = not done yet

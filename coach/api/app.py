@@ -4,7 +4,8 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Annotated, Literal
+from datetime import date, datetime
+from typing import Annotated
 
 import openai
 from fastapi import Depends, FastAPI, HTTPException
@@ -14,7 +15,7 @@ from coach.chat.agent import Agent
 from coach.chat.planning_tools import planning_tools
 from coach.chat.prompts import CHAT_SYSTEM_PROMPT
 from coach.config import settings
-from coach.models import Action, Status
+from coach.models import Goal, Task
 from coach.storage.database import Database
 from coach.storage.sqlite import SqliteDatabase
 
@@ -51,18 +52,19 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="AI Personal Coach", lifespan=lifespan)
 
 
-class ActionResponse(BaseModel):
-    """The JSON sent to React. Same fields as `Action` in web/src/types.ts."""
+class TaskResponse(BaseModel):
+    """The JSON sent to React. Same fields as `Task` in web/src/types.ts."""
 
     id: int
     domain: str
     description: str
     durationMinutes: int
-    status: str
+    plannedFor: date | None
+    completedAt: datetime | None
 
 
-class StatusUpdate(BaseModel):
-    status: Literal["pending", "done"]
+class TaskUpdate(BaseModel):
+    done: bool
 
 
 class ChatRequest(BaseModel):
@@ -73,34 +75,40 @@ class ChatReply(BaseModel):
     reply: str
 
 
-def _to_response(action: Action) -> ActionResponse:
-    return ActionResponse(
-        id=action.id,
-        domain=action.domain,
-        description=action.description,
-        durationMinutes=action.duration_minutes,
-        status=action.status.value,
+def _to_response(task: Task) -> TaskResponse:
+    return TaskResponse(
+        id=task.id,
+        domain=task.domain,
+        description=task.description,
+        durationMinutes=task.duration_minutes,
+        plannedFor=task.planned_for,
+        completedAt=task.completed_at,
     )
 
 
-@app.get("/today")
-def get_today(database: DatabaseDep) -> list[ActionResponse]:
-    return [_to_response(action) for action in database.list_today()]
+@app.get("/goals")
+def get_goals(database: DatabaseDep) -> list[Goal]:
+    return database.list_goals()
 
 
-@app.patch("/actions/{action_id}")
-def update_action(
-    action_id: int, update: StatusUpdate, database: DatabaseDep
-) -> ActionResponse:
-    action = database.set_status(action_id, Status(update.status))
-    if action is None:
-        raise HTTPException(status_code=404, detail="Action not found")
-    return _to_response(action)
+@app.get("/tasks/today")
+def get_today(database: DatabaseDep) -> list[TaskResponse]:
+    return [_to_response(task) for task in database.list_today(date.today())]
+
+
+@app.patch("/tasks/{task_id}")
+def update_task(
+    task_id: int, update: TaskUpdate, database: DatabaseDep
+) -> TaskResponse:
+    task = database.set_completed(task_id, datetime.now() if update.done else None)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return _to_response(task)
 
 
 @app.post("/chat")
 def chat(request: ChatRequest, database: DatabaseDep, client: OpenAIDep) -> ChatReply:
-    """Give the message to the agent. It may add actions to today's plan."""
+    """Give the message to the agent. It may add tasks to today's plan."""
     agent = Agent(
         client, settings.chat_model, CHAT_SYSTEM_PROMPT, planning_tools(database)
     )

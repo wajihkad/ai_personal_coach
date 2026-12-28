@@ -1,62 +1,59 @@
 import { useEffect, useState } from 'react'
-import { fetchToday, updateStatus } from './api'
-import ActionItem from './components/ActionItem'
+import { fetchGoals, fetchToday, setTaskDone } from './api'
 import ChatBox from './components/ChatBox'
-import type { Action } from './types'
+import GoalList from './components/GoalList'
+import TaskList from './components/TaskList'
+import type { Goal, Task } from './types'
 import './App.css'
 
 function App() {
-  const [actions, setActions] = useState<Action[]>([])
+  const [today, setToday] = useState<Task[]>([])
+  const [goals, setGoals] = useState<Goal[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   // The empty [] means: run once, when the screen first appears.
   useEffect(() => {
-    fetchToday()
-      .then(setActions)
-      .catch(() => setError("Could not load today's actions. Is the API running?"))
+    // Promise.all sends the requests together and waits for all of them.
+    Promise.all([fetchToday(), fetchGoals()])
+      .then(([today, goals]) => {
+        setToday(today)
+        setGoals(goals)
+      })
+      .catch(() => setError('Could not load your data. Is the API running?'))
       .finally(() => setLoading(false))
   }, [])
 
   async function reloadToday() {
     try {
-      setActions(await fetchToday())
+      setToday(await fetchToday())
       setError('')
     } catch {
-      setError("Could not load today's actions. Is the API running?")
+      setError("Could not load today's tasks. Is the API running?")
     }
   }
 
-  async function toggleAction(id: number) {
-    const action = actions.find((action) => action.id === id)
-    if (!action) return
-
+  async function toggleTask(task: Task) {
     try {
-      const updated = await updateStatus(id, action.status === 'done' ? 'pending' : 'done')
-      setActions((current) => current.map((action) => (action.id === id ? updated : action)))
+      const updated = await setTaskDone(task.id, task.completedAt === null)
+      setToday((current) => current.map((task) => (task.id === updated.id ? updated : task)))
       setError('')
     } catch {
       setError('Your change was not saved. Is the API running?')
     }
   }
 
-  const doneCount = actions.filter((action) => action.status === 'done').length
-
   return (
     <main>
-      <h1>Today</h1>
+      <h1>Personal Coach</h1>
       <ChatBox onFinished={reloadToday} />
       {error && <p className="error" role="alert">{error}</p>}
-      {loading && <p>Loading...</p>}
-      {!loading && !error && actions.length === 0 && <p>No actions for today.</p>}
-      {actions.length > 0 && (
+      {loading ? (
+        <p>Loading...</p>
+      ) : (
         <>
-          <ul>
-            {actions.map((action) => (
-              <ActionItem key={action.id} action={action} onToggle={toggleAction} />
-            ))}
-          </ul>
-          <p>{doneCount} of {actions.length} done</p>
+          <TaskList title="Today" tasks={today} onToggle={toggleTask} />
+          <GoalList goals={goals} />
         </>
       )}
     </main>

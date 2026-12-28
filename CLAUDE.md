@@ -18,13 +18,13 @@ ai_personal_coach/
 ├── pyproject.toml           # dependencies and project metadata
 ├── coach/
 │   ├── config.py            # loads config.toml and .env
-│   ├── models.py            # Goal, Action, Status
+│   ├── models.py            # Goal, Task
 │   ├── api/
 │   │   └── app.py           # FastAPI endpoints used by the web app
 │   ├── chat/                # the chat agent
 │   │   ├── agent.py         # Agent: the loop, works with any list of tools
 │   │   ├── tool.py          # @tool: turns a function into a tool
-│   │   ├── planning_tools.py # the tools: list goals, list today, create an action
+│   │   ├── planning_tools.py # the tools: list goals, list today, create a task
 │   │   └── prompts.py       # the instructions given to the model
 │   └── storage/
 │       ├── database.py      # Database interface: what the app needs from a database
@@ -52,7 +52,8 @@ If you add a module, update this layout.
 - The app's data structures live in `models.py`, without SQL or JSON.
 - The app uses the `Database` interface. Only `get_database()` in the API chooses the implementation.
 - All the SQL lives in `sqlite.py`.
-- Use enum members in code (`Status.DONE`), never raw strings.
+- A task has no status: it is done when `completed_at` is set. Today and History are filters, not columns.
+- When a table changes, `init()` moves the existing data to the new format.
 
 ## Chat agent (`coach/chat/`)
 

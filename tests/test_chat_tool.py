@@ -8,13 +8,13 @@ from coach.storage.sqlite import SqliteDatabase
 
 
 def test_tool_builds_the_schema_from_the_function(tmp_path):
-    list_goals, _, create_action = planning_tools(SqliteDatabase(tmp_path / "test.db"))
+    list_goals, _, create_task = planning_tools(SqliteDatabase(tmp_path / "test.db"))
     assert list_goals.schema()["parameters"]["required"] == []
 
-    schema = create_action.schema()
+    schema = create_task.schema()
 
-    assert schema["name"] == "create_action"
-    assert schema["description"].startswith("Save one new action")
+    assert schema["name"] == "create_task"
+    assert schema["description"].startswith("Save one new task")
     parameters = schema["parameters"]
     assert parameters["required"] == ["goal_id", "description", "duration_minutes"]
     assert parameters["additionalProperties"] is False

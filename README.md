@@ -2,7 +2,7 @@
 
 A coach that plans your day across everything you are learning: chess, guitar, piano...
 
-Write one sentence, such as "I have 45 min, chess and guitar please". The coach picks the actions, saves
+Write one sentence, such as "I have 45 min, chess and guitar please". The coach picks the tasks, saves
 them, and they appear in your Today list, ready to tick off.
 
 ## How it works
@@ -13,7 +13,7 @@ React (web/)  ->  REST API (coach/api/)  ->  agent (coach/chat/)  ->  OpenAI
                          +---- SQLite (coach/storage/)
 ```
 
-The agent is a loop: the model picks a tool (list the goals, list today's actions, create an action), the
+The agent is a loop: the model picks a tool (list the goals, list today's tasks, create a task), the
 code runs it and gives back the result, until the model replies.
 
 ## Install

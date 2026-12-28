@@ -29,13 +29,13 @@ def tool_call(call_id: str, name: str, arguments: str = "{}"):
     )
 
 
-def create_action_call(call_id: str, goal_id: int, description: str, minutes: int):
+def create_task_call(call_id: str, goal_id: int, description: str, minutes: int):
     arguments = {
         "goal_id": goal_id,
         "description": description,
         "duration_minutes": minutes,
     }
-    return tool_call(call_id, "create_action", json.dumps(arguments))
+    return tool_call(call_id, "create_task", json.dumps(arguments))
 
 
 def calls_tools(*calls) -> SimpleNamespace:

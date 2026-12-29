@@ -45,14 +45,14 @@ def test_get_goals(client):
 
 
 def test_routine_is_counted_even_before_today_is_opened(client, tmp_path):
-    add_routine(SqliteDatabase(tmp_path / "coach.db"), str(date.today().weekday()))
+    add_routine(SqliteDatabase(tmp_path / "coach.db"), "FREQ=DAILY", date.today())
     assert client.get("/goals").json()[1]["tasksLeft"] == 2
     today = client.get("/tasks/today").json()
     assert [task["description"] for task in today].count("Chords") == 1
 
 
 def test_routine_task_cannot_be_deleted(client, tmp_path):
-    add_routine(SqliteDatabase(tmp_path / "coach.db"), str(date.today().weekday()))
+    add_routine(SqliteDatabase(tmp_path / "coach.db"), "FREQ=DAILY", date.today())
     task = client.get("/tasks/today").json()[-1]
     assert client.delete(f"/tasks/{task['id']}").status_code == 409
 
@@ -151,3 +151,42 @@ def test_chat_returns_502_when_openai_fails(client):
     )
     app.dependency_overrides[get_openai_client] = lambda: broken
     assert client.post("/chat", json={"message": "Hello"}).status_code == 502
+
+
+EVERY_DAY = {
+    "goalId": 2,
+    "description": "Chords",
+    "durationMinutes": 20,
+    "rrule": "freq=daily",
+    "startsOn": date.today().isoformat(),
+}
+
+
+def test_create_change_and_delete_a_routine(client):
+    def chords_today() -> list[int]:
+        tasks = client.get("/tasks/today").json()
+        return [t["durationMinutes"] for t in tasks if t["description"] == "Chords"]
+
+    created = client.post("/routines", json=EVERY_DAY)
+    assert created.status_code == 201
+    assert created.json()["rrule"] == "FREQ=DAILY"
+    assert client.get("/goals/2/routines").json() == [created.json()]
+    assert client.get("/goals/1/routines").json() == []
+    assert chords_today() == [20]
+
+    url = f"/routines/{created.json()['id']}"
+    assert client.put(url, json=EVERY_DAY | {"durationMinutes": 10}).status_code == 200
+    assert chords_today() == [10]
+
+    assert client.delete(url).status_code == 204
+    assert chords_today() == []
+    assert client.delete(url).status_code == 404
+    assert client.put(url, json=EVERY_DAY).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "mistake",
+    [{"goalId": 999}, {"description": " "}, {"rrule": "hello"}],
+)
+def test_invalid_routines_are_rejected(client, mistake):
+    assert client.post("/routines", json=EVERY_DAY | mistake).status_code == 422

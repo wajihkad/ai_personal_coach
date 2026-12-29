@@ -143,7 +143,7 @@ def test_model_can_change_and_delete_a_task(database):
 
 
 def test_model_is_told_that_a_routine_task_cannot_be_deleted(database):
-    add_routine(database, str(date.today().weekday()))
+    add_routine(database, "FREQ=DAILY", date.today())
     database.create_routine_tasks(date.today())
     client = FakeClient(
         calls_tools(tool_call("a", "delete_task", '{"task_id": 1}')), replies("Sorry.")

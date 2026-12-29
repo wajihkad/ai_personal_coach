@@ -10,13 +10,14 @@ from typing import Annotated
 import openai
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from coach.chat.agent import Agent
 from coach.chat.planning_tools import planning_tools
 from coach.chat.prompts import chat_instructions
 from coach.config import settings
-from coach.models import Task, TaskDetails
+from coach.models import Routine, RoutineDetails, Task, TaskDetails
+from coach.recurrence import check_rrule
 from coach.storage.database import Database, RoutineTaskError, UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
 
@@ -102,6 +103,36 @@ class TaskProgress(BaseModel):
     done: bool
 
 
+class RoutineResponse(BaseModel):
+    id: int
+    goalId: int
+    description: str
+    durationMinutes: int
+    rrule: str
+    startsOn: date
+
+
+class RoutineRequest(BaseModel):
+    goalId: int
+    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    durationMinutes: int = Field(ge=5)
+    rrule: Annotated[
+        str,
+        AfterValidator(check_rrule),  # a ValueError becomes a 422
+        Field(examples=["FREQ=WEEKLY;BYDAY=MO,WE"]),
+    ]
+    startsOn: date
+
+    def to_details(self) -> RoutineDetails:
+        return RoutineDetails(
+            goal_id=self.goalId,
+            description=self.description,
+            duration_minutes=self.durationMinutes,
+            rrule=self.rrule,
+            starts_on=self.startsOn,
+        )
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
 
@@ -119,6 +150,17 @@ def _to_response(task: Task) -> TaskResponse:
         durationMinutes=task.duration_minutes,
         plannedFor=task.planned_for,
         completedAt=task.completed_at,
+    )
+
+
+def _to_routine_response(routine: Routine) -> RoutineResponse:
+    return RoutineResponse(
+        id=routine.id,
+        goalId=routine.goal_id,
+        description=routine.description,
+        durationMinutes=routine.duration_minutes,
+        rrule=routine.rrule,
+        startsOn=routine.starts_on,
     )
 
 
@@ -194,6 +236,32 @@ def set_progress(
 def delete_task(task_id: int, database: DatabaseDep) -> None:
     if not database.delete_task(task_id):
         raise HTTPException(status_code=404, detail="Task not found")
+
+
+@app.get("/goals/{goal_id}/routines")
+def get_goal_routines(goal_id: int, database: DatabaseDep) -> list[RoutineResponse]:
+    return [_to_routine_response(r) for r in database.list_routines(goal_id)]
+
+
+@app.post("/routines", status_code=201)
+def create_routine(request: RoutineRequest, database: DatabaseDep) -> RoutineResponse:
+    return _to_routine_response(database.create_routine(request.to_details()))
+
+
+@app.put("/routines/{routine_id}")
+def update_routine(
+    routine_id: int, request: RoutineRequest, database: DatabaseDep
+) -> RoutineResponse:
+    routine = database.update_routine(routine_id, request.to_details())
+    if routine is None:
+        raise HTTPException(status_code=404, detail="Routine not found")
+    return _to_routine_response(routine)
+
+
+@app.delete("/routines/{routine_id}", status_code=204)
+def delete_routine(routine_id: int, database: DatabaseDep) -> None:
+    if not database.delete_routine(routine_id):
+        raise HTTPException(status_code=404, detail="Routine not found")
 
 
 @app.post("/chat")

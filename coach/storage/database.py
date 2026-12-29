@@ -4,11 +4,11 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Protocol
 
-from coach.models import Goal, Task, TaskDetails
+from coach.models import Goal, Routine, RoutineDetails, Task, TaskDetails
 
 
 class UnknownGoalError(Exception):
-    """The task points to a goal that does not exist."""
+    """The task or the routine points to a goal that does not exist."""
 
 
 class RoutineTaskError(Exception):
@@ -54,4 +54,21 @@ class Database(Protocol):
 
     def set_completed(self, task_id: int, completed_at: datetime | None) -> Task | None:
         """Mark the task as done, or not done with None. None if the id is unknown."""
+        ...
+
+    def list_routines(self, goal_id: int) -> list[Routine]: ...
+
+    def create_routine(self, details: RoutineDetails) -> Routine:
+        """Raises UnknownGoalError if the goal is unknown."""
+        ...
+
+    def update_routine(
+        self, routine_id: int, details: RoutineDetails
+    ) -> Routine | None:
+        """Its unfinished task is deleted, and created again if it is still for today.
+        None if the routine is unknown. Raises UnknownGoalError if the goal is."""
+        ...
+
+    def delete_routine(self, routine_id: int) -> bool:
+        """Its unfinished task is deleted, what was done is kept. False if unknown."""
         ...

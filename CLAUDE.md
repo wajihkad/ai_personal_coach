@@ -18,7 +18,8 @@ ai_personal_coach/
 ├── pyproject.toml           # dependencies and project metadata
 ├── coach/
 │   ├── config.py            # loads config.toml and .env
-│   ├── models.py            # Goal, TaskDetails, Task
+│   ├── models.py            # Goal, Task, Routine
+│   ├── recurrence.py        # when a routine happens (RRULE)
 │   ├── api/
 │   │   └── app.py           # FastAPI endpoints used by the web app
 │   ├── chat/                # the chat agent
@@ -59,6 +60,7 @@ If you add a module, update this layout.
 - The app uses the `Database` interface. Only `get_database()` in the API chooses the implementation.
 - All the SQL lives in `sqlite.py`.
 - A task has no status: it is done when `completed_at` is set. Today and History are filters, not columns.
+- When a routine happens is an RRULE (RFC 5545, the calendar standard), read only by `recurrence.py`.
 - When a table changes, `init()` moves the existing data to the new format.
 
 ## Chat agent (`coach/chat/`)

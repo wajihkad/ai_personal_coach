@@ -32,3 +32,22 @@ class Task(TaskDetails):
     domain: str
     created_at: datetime
     completed_at: datetime | None  # when it was done, None = not done yet
+
+
+@dataclass
+class RoutineDetails:
+    """What the user or the coach can write in a routine."""
+
+    goal_id: int
+    description: str
+    duration_minutes: int
+    rrule: str  # when it happens, see recurrence.py
+    starts_on: date
+
+
+@dataclass
+class Routine(RoutineDetails):
+    """A saved routine. It creates one task each day it happens."""
+
+    id: int
+    created_at: datetime

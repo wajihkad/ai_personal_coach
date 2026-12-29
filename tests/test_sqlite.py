@@ -13,6 +13,7 @@ from tests.conftest import add_routine, add_sample_tasks
 TODAY = date(2026, 12, 28)
 YESTERDAY = TODAY - timedelta(days=1)
 TOMORROW = TODAY + timedelta(days=1)
+MONDAY_AND_WEDNESDAY = "FREQ=WEEKLY;BYDAY=MO,WE"
 
 
 @pytest.fixture()
@@ -174,7 +175,7 @@ def add_routine_task(database, routine_id: int | None, day: str) -> None:
 
 
 def test_a_routine_has_only_one_task_per_day(database):
-    add_routine(database, "0,2")
+    add_routine(database, MONDAY_AND_WEDNESDAY, TODAY)
     add_routine_task(database, 1, "2026-12-28")
     add_routine_task(database, 1, "2026-12-30")  # another day is fine
     with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
@@ -201,7 +202,7 @@ def test_tasks_from_before_routines_are_kept(database):
 
 
 def test_routine_tasks_are_created_on_the_right_days(database):
-    add_routine(database, "0,2")  # TODAY is a Monday
+    add_routine(database, MONDAY_AND_WEDNESDAY, TODAY)  # TODAY is a Monday
     created_on = []
     for days in range(7):
         day = TODAY + timedelta(days=days)
@@ -212,7 +213,7 @@ def test_routine_tasks_are_created_on_the_right_days(database):
 
 
 def test_routine_task_is_created_once_and_stays_done(database):
-    add_routine(database, "0")
+    add_routine(database, "FREQ=DAILY", TODAY)
     database.create_routine_tasks(TODAY)
     [task] = database.list_today(TODAY)
     database.set_completed(task.id, datetime(2026, 12, 28, 9, 0))
@@ -225,7 +226,7 @@ def test_routine_task_is_created_once_and_stays_done(database):
 
 
 def test_missed_routine_task_stays_until_the_next_one(database):
-    add_routine(database, "0,2")
+    add_routine(database, MONDAY_AND_WEDNESDAY, TODAY)
     shown = []
     for days in range(3):  # Monday, Tuesday, Wednesday
         day = TODAY + timedelta(days=days)
@@ -235,7 +236,7 @@ def test_missed_routine_task_stays_until_the_next_one(database):
 
 
 def test_done_routine_tasks_and_single_tasks_are_never_replaced(database):
-    add_routine(database, "0,2")
+    add_routine(database, MONDAY_AND_WEDNESDAY, TODAY)
     database.create_routine_tasks(TODAY)
     [monday] = database.list_today(TODAY)
     database.set_completed(monday.id, datetime(2026, 12, 28, 9, 0))
@@ -249,7 +250,7 @@ def test_done_routine_tasks_and_single_tasks_are_never_replaced(database):
 
 
 def test_routine_task_cannot_be_deleted_or_change_day(database):
-    add_routine(database, "0")
+    add_routine(database, "FREQ=DAILY", TODAY)
     database.create_routine_tasks(TODAY)
     [task] = database.list_today(TODAY)
 
@@ -260,3 +261,37 @@ def test_routine_task_cannot_be_deleted_or_change_day(database):
 
     shorter = database.update_task(task.id, TaskDetails(2, "Chords", 10, TODAY))
     assert shorter.duration_minutes == 10
+
+
+def test_deleting_a_routine_keeps_what_was_done(database):
+    routine = add_routine(database, "FREQ=DAILY", TODAY)
+    database.create_routine_tasks(TODAY)
+    [monday] = database.list_today(TODAY)
+    database.set_completed(monday.id, datetime(2026, 12, 28, 9, 0))
+    database.create_routine_tasks(TOMORROW)
+    assert len(database.list_by_goal(2)) == 2
+
+    assert database.delete_routine(routine.id) is True
+
+    assert [task.id for task in database.list_by_goal(2)] == [monday.id]
+
+
+def test_old_weekdays_become_an_rrule(database):
+    with database.connect() as connection:
+        connection.execute("DROP TABLE routines")
+        connection.execute(
+            "CREATE TABLE routines (id INTEGER PRIMARY KEY, goal_id INTEGER NOT NULL,"
+            " description TEXT NOT NULL, duration_minutes INTEGER NOT NULL,"
+            " weekdays TEXT NOT NULL, created_at TEXT NOT NULL)"
+        )
+        connection.execute(
+            "INSERT INTO routines VALUES (1, 2, 'Chords', 20, '0,2,6',"
+            " '2026-12-28T09:00:00')"
+        )
+
+    database.init()
+    database.init()  # the second time, there is nothing left to change
+
+    [routine] = database.list_routines(2)
+    assert routine.rrule == "FREQ=WEEKLY;BYDAY=MO,WE,SU"
+    assert routine.starts_on == TODAY

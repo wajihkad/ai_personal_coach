@@ -30,6 +30,29 @@ CREATE TABLE IF NOT EXISTS tasks (
 )
 """
 
+# The rule, such as "guitar on Monday and Wednesday". Each time is its own task.
+_CREATE_ROUTINES = """
+CREATE TABLE IF NOT EXISTS routines (
+    id               INTEGER PRIMARY KEY,
+    goal_id          INTEGER NOT NULL REFERENCES goals(id),
+    description      TEXT    NOT NULL,
+    duration_minutes INTEGER NOT NULL,
+    weekdays         TEXT    NOT NULL, -- "0,2" = Monday and Wednesday
+    created_at       TEXT    NOT NULL
+)
+"""
+
+# The routine a task comes from. Empty (NULL) for a single task.
+_ADD_ROUTINE_ID = """
+ALTER TABLE tasks ADD COLUMN routine_id INTEGER REFERENCES routines(id)
+"""
+
+_ONE_TASK_PER_ROUTINE_AND_DAY = """
+CREATE UNIQUE INDEX IF NOT EXISTS one_task_per_routine_and_day
+ON tasks (routine_id, planned_for)
+WHERE routine_id IS NOT NULL
+"""
+
 # Before 2026-12-28, tasks were "actions" that belonged to one day. We only know
 # the day, so a finished action is completed on that day at midnight.
 _COPY_ACTIONS_TO_TASKS = """
@@ -95,6 +118,11 @@ class SqliteDatabase:
             if _table_exists(connection, "actions"):
                 connection.execute(_COPY_ACTIONS_TO_TASKS)
                 connection.execute("DROP TABLE actions")
+
+            connection.execute(_CREATE_ROUTINES)
+            if not _column_exists(connection, "tasks", "routine_id"):
+                connection.execute(_ADD_ROUTINE_ID)
+            connection.execute(_ONE_TASK_PER_ROUTINE_AND_DAY)
 
     def list_goals(self) -> list[Goal]:
         with self.connect() as connection:
@@ -204,6 +232,13 @@ def _check_goal(goal_id: int) -> Iterator[None]:
 def _table_exists(connection: sqlite3.Connection, name: str) -> bool:
     row = connection.execute(
         "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)
+    ).fetchone()
+    return row is not None
+
+
+def _column_exists(connection: sqlite3.Connection, table: str, column: str) -> bool:
+    row = connection.execute(
+        "SELECT 1 FROM pragma_table_info(?) WHERE name = ?", (table, column)
     ).fetchone()
     return row is not None
 

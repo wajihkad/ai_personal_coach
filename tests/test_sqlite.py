@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -161,3 +162,42 @@ def test_old_actions_become_tasks(database):
     assert [task.id for task in database.list_today(TODAY)] == [4]
     done = [t for t in database.list_today(YESTERDAY) if t.completed_at]
     assert descriptions(done) == ["Done"]
+
+
+def add_routine_task(database, routine_id: int | None, day: str) -> None:
+    with database.connect() as connection:
+        connection.execute(
+            "INSERT INTO tasks (goal_id, description, duration_minutes, created_at,"
+            " planned_for, routine_id) VALUES (2, 'Chords', 20, ?, ?, ?)",
+            (f"{day}T08:00:00", day, routine_id),
+        )
+
+
+def test_a_routine_has_only_one_task_per_day(database):
+    with database.connect() as connection:
+        connection.execute(
+            "INSERT INTO routines VALUES (1, 2, 'Chords', 20, '0,2', '2026-12-28')"
+        )
+    add_routine_task(database, 1, "2026-12-28")
+    add_routine_task(database, 1, "2026-12-30")  # another day is fine
+    with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
+        add_routine_task(database, 1, "2026-12-28")
+
+
+def test_single_tasks_can_be_the_same_on_one_day(database):
+    add_routine_task(database, None, "2026-12-28")
+    add_routine_task(database, None, "2026-12-28")
+    assert descriptions(database.list_today(TODAY)) == ["Chords", "Chords"]
+
+
+def test_tasks_from_before_routines_are_kept(database):
+    task = database.create_task(TaskDetails(1, "Play", 30, TODAY))
+    with database.connect() as connection:  # go back to the old tables
+        connection.execute("DROP INDEX one_task_per_routine_and_day")
+        connection.execute("ALTER TABLE tasks DROP COLUMN routine_id")
+        connection.execute("DROP TABLE routines")
+
+    database.init()
+    database.init()  # the second time, the column is already there
+
+    assert database.list_today(TODAY) == [task]

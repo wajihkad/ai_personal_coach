@@ -11,7 +11,7 @@ from pydantic import Field
 
 from coach.chat.tool import Tool, ToolError, tool
 from coach.models import Goal, Task, TaskDetails
-from coach.storage.database import Database, UnknownGoalError
+from coach.storage.database import Database, RoutineTaskError, UnknownGoalError
 
 GoalId = Annotated[
     int, Field(description="An id returned by list_goals. Never guess it.")
@@ -56,7 +56,7 @@ def planning_tools(database: Database) -> list[Tool]:
     ) -> Task:
         """Save one new task. Call it once per task."""
         details = TaskDetails(goal_id, description, duration_minutes, planned_for)
-        with _explain_unknown_goal():
+        with _explain_mistakes():
             return database.create_task(details)
 
     @tool
@@ -69,7 +69,7 @@ def planning_tools(database: Database) -> list[Tool]:
     ) -> Task:
         """Change a task. Every value is replaced: repeat those that stay the same."""
         details = TaskDetails(goal_id, description, duration_minutes, planned_for)
-        with _explain_unknown_goal():
+        with _explain_mistakes():
             task = database.update_task(task_id, details)
         if task is None:
             raise ToolError(f"There is no task with id {task_id}")
@@ -78,7 +78,9 @@ def planning_tools(database: Database) -> list[Tool]:
     @tool
     def delete_task(task_id: TaskId) -> str:
         """Delete a task for good."""
-        if not database.delete_task(task_id):
+        with _explain_mistakes():
+            deleted = database.delete_task(task_id)
+        if not deleted:
             raise ToolError(f"There is no task with id {task_id}")
         return "Deleted"
 
@@ -93,9 +95,11 @@ def planning_tools(database: Database) -> list[Tool]:
 
 
 @contextmanager
-def _explain_unknown_goal() -> Iterator[None]:
-    """Tell the model how to correct a wrong goal_id."""
+def _explain_mistakes() -> Iterator[None]:
+    """Tell the model what it did wrong, so that it can correct it."""
     try:
         yield
     except UnknownGoalError as error:
         raise ToolError(f"{error}. Call list_goals to get the ids.") from error
+    except RoutineTaskError as error:
+        raise ToolError(str(error)) from error

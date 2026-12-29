@@ -11,6 +11,10 @@ class UnknownGoalError(Exception):
     """The task points to a goal that does not exist."""
 
 
+class RoutineTaskError(Exception):
+    """This change is not allowed on the task of a routine."""
+
+
 class Database(Protocol):
     def init(self) -> None:
         """Create what is missing. Safe to call every time the app starts."""
@@ -19,7 +23,8 @@ class Database(Protocol):
     def list_goals(self) -> list[Goal]: ...
 
     def create_routine_tasks(self, today: date) -> None:
-        """Create today's task of each routine. Calling it again changes nothing."""
+        """Create today's task of each routine, in place of the one that was missed.
+        Calling it again changes nothing."""
         ...
 
     def list_today(self, today: date) -> list[Task]:
@@ -39,11 +44,12 @@ class Database(Protocol):
         ...
 
     def update_task(self, task_id: int, details: TaskDetails) -> Task | None:
-        """None if the task is unknown. Raises UnknownGoalError if the goal is."""
+        """None if the task is unknown. Raises UnknownGoalError if the goal is, and
+        RoutineTaskError if the task of a routine would change day."""
         ...
 
     def delete_task(self, task_id: int) -> bool:
-        """False if the task is unknown."""
+        """False if the task is unknown. Raises RoutineTaskError for a routine."""
         ...
 
     def set_completed(self, task_id: int, completed_at: datetime | None) -> Task | None:

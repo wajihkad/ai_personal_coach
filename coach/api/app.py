@@ -17,7 +17,7 @@ from coach.chat.planning_tools import planning_tools
 from coach.chat.prompts import chat_instructions
 from coach.config import settings
 from coach.models import Task, TaskDetails
-from coach.storage.database import Database, UnknownGoalError
+from coach.storage.database import Database, RoutineTaskError, UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
 
 logger = logging.getLogger(__name__)
@@ -125,6 +125,11 @@ def _to_response(task: Task) -> TaskResponse:
 @app.exception_handler(UnknownGoalError)
 def unknown_goal(_: Request, error: UnknownGoalError) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": str(error)})
+
+
+@app.exception_handler(RoutineTaskError)
+def routine_task(_: Request, error: RoutineTaskError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": str(error)})
 
 
 @app.get("/goals")

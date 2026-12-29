@@ -10,6 +10,7 @@ from coach.chat.planning_tools import planning_tools
 from coach.chat.tool import tool
 from coach.models import TaskDetails
 from coach.storage.sqlite import SqliteDatabase
+from tests.conftest import add_routine
 from tests.fake_openai import (
     FakeClient,
     calls_tools,
@@ -139,6 +140,17 @@ def test_model_can_change_and_delete_a_task(database):
     assert [(t["duration_minutes"], t["planned_for"]) for t in results["d"]] == [
         (30, None)
     ]
+
+
+def test_model_is_told_that_a_routine_task_cannot_be_deleted(database):
+    add_routine(database, str(date.today().weekday()))
+    database.create_routine_tasks(date.today())
+    client = FakeClient(
+        calls_tools(tool_call("a", "delete_task", '{"task_id": 1}')), replies("Sorry.")
+    )
+
+    assert run_chat("Remove the chords", database, client) == "Sorry."
+    assert "routine" in tool_results(client.inputs[1])["a"]["error"]
 
 
 def test_agent_works_with_any_tool():

@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 from coach.models import TaskDetails
-from coach.storage.database import UnknownGoalError
+from coach.storage.database import RoutineTaskError, UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
 from tests.conftest import add_routine, add_sample_tasks
 
@@ -202,10 +202,13 @@ def test_tasks_from_before_routines_are_kept(database):
 
 def test_routine_tasks_are_created_on_the_right_days(database):
     add_routine(database, "0,2")  # TODAY is a Monday
+    created_on = []
     for days in range(7):
-        database.create_routine_tasks(TODAY + timedelta(days=days))
-    planned = [task.planned_for for task in database.list_by_goal(2)]
-    assert planned == [date(2026, 12, 28), date(2026, 12, 30)]
+        day = TODAY + timedelta(days=days)
+        database.create_routine_tasks(day)
+        if day in [task.planned_for for task in database.list_today(day)]:
+            created_on.append(day)
+    assert created_on == [date(2026, 12, 28), date(2026, 12, 30)]
 
 
 def test_routine_task_is_created_once_and_stays_done(database):
@@ -219,3 +222,41 @@ def test_routine_task_is_created_once_and_stays_done(database):
     [same_task] = database.list_today(TODAY)
     assert same_task.id == task.id
     assert same_task.completed_at is not None
+
+
+def test_missed_routine_task_stays_until_the_next_one(database):
+    add_routine(database, "0,2")
+    shown = []
+    for days in range(3):  # Monday, Tuesday, Wednesday
+        day = TODAY + timedelta(days=days)
+        database.create_routine_tasks(day)
+        shown.append([task.planned_for.day for task in database.list_today(day)])
+    assert shown == [[28], [28], [30]]
+
+
+def test_done_routine_tasks_and_single_tasks_are_never_replaced(database):
+    add_routine(database, "0,2")
+    database.create_routine_tasks(TODAY)
+    [monday] = database.list_today(TODAY)
+    database.set_completed(monday.id, datetime(2026, 12, 28, 9, 0))
+    database.create_task(TaskDetails(1, "Buy strings", 10, TODAY))
+    wednesday = TODAY + timedelta(days=2)
+
+    database.create_routine_tasks(wednesday)
+
+    assert descriptions(database.list_completed(TODAY, TODAY)) == ["Chords"]
+    assert descriptions(database.list_today(wednesday)) == ["Buy strings", "Chords"]
+
+
+def test_routine_task_cannot_be_deleted_or_change_day(database):
+    add_routine(database, "0")
+    database.create_routine_tasks(TODAY)
+    [task] = database.list_today(TODAY)
+
+    with pytest.raises(RoutineTaskError, match="deleted"):
+        database.delete_task(task.id)
+    with pytest.raises(RoutineTaskError, match="day"):
+        database.update_task(task.id, TaskDetails(2, "Chords", 20, TOMORROW))
+
+    shorter = database.update_task(task.id, TaskDetails(2, "Chords", 10, TODAY))
+    assert shorter.duration_minutes == 10

@@ -51,6 +51,12 @@ def test_routine_is_counted_even_before_today_is_opened(client, tmp_path):
     assert [task["description"] for task in today].count("Chords") == 1
 
 
+def test_routine_task_cannot_be_deleted(client, tmp_path):
+    add_routine(SqliteDatabase(tmp_path / "coach.db"), str(date.today().weekday()))
+    task = client.get("/tasks/today").json()[-1]
+    assert client.delete(f"/tasks/{task['id']}").status_code == 409
+
+
 def test_get_goal_tasks(client):
     tasks = client.get("/goals/2/tasks").json()
     assert [task["description"] for task in tasks] == ["Practise chord changes"]

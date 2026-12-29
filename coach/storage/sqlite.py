@@ -8,7 +8,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from coach.models import Goal, Task, TaskDetails
-from coach.storage.database import UnknownGoalError
+from coach.storage.database import RoutineTaskError, UnknownGoalError
 
 _CREATE_GOALS = """
 CREATE TABLE IF NOT EXISTS goals (
@@ -51,6 +51,14 @@ _ONE_TASK_PER_ROUTINE_AND_DAY = """
 CREATE UNIQUE INDEX IF NOT EXISTS one_task_per_routine_and_day
 ON tasks (routine_id, planned_for)
 WHERE routine_id IS NOT NULL
+"""
+
+# A missed task stays until the next one replaces it. What was done is never deleted.
+_DELETE_MISSED_ROUTINE_TASKS = """
+DELETE FROM tasks
+WHERE completed_at IS NULL
+  AND planned_for < :today
+  AND routine_id IN (SELECT id FROM routines WHERE instr(weekdays, :weekday) > 0)
 """
 
 # Copy each routine of this weekday into tasks. If the task of the day is already
@@ -141,15 +149,12 @@ class SqliteDatabase:
         return [_to_goal(row) for row in rows]
 
     def create_routine_tasks(self, today: date) -> None:
+        # weekday() gives 0 for Monday.
+        day = {"today": today.isoformat(), "weekday": str(today.weekday())}
+        now = _to_text(datetime.now())
         with self.connect() as connection:
-            connection.execute(
-                _CREATE_ROUTINE_TASKS,
-                {
-                    "now": _to_text(datetime.now()),
-                    "today": today.isoformat(),
-                    "weekday": str(today.weekday()),  # 0 = Monday
-                },
-            )
+            connection.execute(_DELETE_MISSED_ROUTINE_TASKS, day)
+            connection.execute(_CREATE_ROUTINE_TASKS, day | {"now": now})
 
     def list_today(self, today: date) -> list[Task]:
         return self._list_tasks(
@@ -207,7 +212,13 @@ class SqliteDatabase:
         return _to_task(row)
 
     def update_task(self, task_id: int, details: TaskDetails) -> Task | None:
+        new_day = _day_to_text(details.planned_for)
         with _check_goal(details.goal_id), self.connect() as connection:
+            task = _find_task(connection, task_id)
+            if task is None:
+                return None
+            if task["routine_id"] is not None and task["planned_for"] != new_day:
+                raise RoutineTaskError("The task of a routine cannot change day")
             connection.execute(
                 """
                 UPDATE tasks
@@ -218,17 +229,22 @@ class SqliteDatabase:
                     details.goal_id,
                     details.description,
                     details.duration_minutes,
-                    _day_to_text(details.planned_for),
+                    new_day,
                     task_id,
                 ),
             )
             row = _find_task(connection, task_id)
-        return _to_task(row) if row else None
+        return _to_task(row)
 
     def delete_task(self, task_id: int) -> bool:
         with self.connect() as connection:
-            cursor = connection.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
-        return cursor.rowcount > 0
+            task = _find_task(connection, task_id)
+            if task is None:
+                return False
+            if task["routine_id"] is not None:
+                raise RoutineTaskError("The task of a routine cannot be deleted")
+            connection.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        return True
 
     def set_completed(self, task_id: int, completed_at: datetime | None) -> Task | None:
         with self.connect() as connection:

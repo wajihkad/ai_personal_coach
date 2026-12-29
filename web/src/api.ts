@@ -1,4 +1,4 @@
-import type { Goal, RoutineDetails, TaskDetails } from './types'
+import type { ChatMessage, Goal, RoutineDetails, TaskDetails } from './types'
 
 // The API answered, but it did not accept what we sent.
 export class RefusedError extends Error {}
@@ -52,11 +52,12 @@ export function deleteRoutine(id: number) {
   return request('DELETE', `routines/${id}`)
 }
 
-export async function sendMessage(message: string): Promise<string> {
+// history: the earlier messages. The API does not remember them.
+export async function sendMessage(message: string, history: ChatMessage[]): Promise<string> {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, history }),
   }).catch(() => null) // the browser could not reach the server at all
 
   if (response?.status === 502) throw new Error('The AI service did not answer. Try again later.')

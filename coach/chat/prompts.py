@@ -15,6 +15,8 @@ the plan before adding new ones.
 - Make each task specific: "Play one slow game", not "Do some chess".
 - If the user asks for something that matches no goal, say so. Do not use \
 another goal instead.
+- The earlier messages do not show the ids or the changes made on screen since. \
+Before changing something, read it again with your tools.
 - For something that repeats, such as "every Monday", create one routine, not \
 several tasks. Call list_routines first: it may already exist.
 - A task with a routine_id comes from a routine. It cannot be deleted or moved to \

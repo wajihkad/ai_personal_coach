@@ -1,22 +1,34 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { sendMessage } from '../api'
+import type { ChatMessage } from '../types'
 import ErrorMessage from './ErrorMessage'
 
 // onFinished: tells the parent that the coach may have changed today's tasks.
 function ChatBox({ onFinished }: { onFinished: () => void }) {
   const [message, setMessage] = useState('')
-  const [reply, setReply] = useState('')
+  const [history, setHistory] = useState<ChatMessage[]>([]) // lost when the page is refreshed
   const [error, setError] = useState('')
   const [waiting, setWaiting] = useState(false)
+  const historyBox = useRef<HTMLDivElement>(null) // the element on the page, to scroll it
+
+  // After each new message, scroll down to show it.
+  useEffect(() => {
+    const box = historyBox.current
+    if (box) box.scrollTop = box.scrollHeight
+  }, [history, waiting])
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault() // without this, the browser reloads the page
     setWaiting(true)
-    setReply('')
     setError('')
 
     try {
-      setReply(await sendMessage(message))
+      const reply = await sendMessage(message, history)
+      setHistory([
+        ...history,
+        { role: 'user', content: message },
+        { role: 'assistant', content: reply },
+      ])
       setMessage('')
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Something went wrong.')
@@ -26,15 +38,17 @@ function ChatBox({ onFinished }: { onFinished: () => void }) {
     }
   }
 
-  const nothingYet = !waiting && !reply && !error
+  const nothingYet = !waiting && history.length === 0 && !error
 
   return (
     <section className="chat">
       <h2>Coach</h2>
-      <div role="status">
+      <div className="history" role="log" ref={historyBox}>
         {nothingYet && <p>Tell me how much time you have, and I will plan your day.</p>}
+        {history.map((message, index) => (
+          <p key={index} className={`message ${message.role}`}>{message.content}</p>
+        ))}
         {waiting && <p>The coach is thinking...</p>}
-        {reply && <p className="reply">{reply}</p>}
       </div>
       {error && <ErrorMessage text={error} />}
       <form onSubmit={handleSubmit}>

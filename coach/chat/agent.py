@@ -30,10 +30,11 @@ class Agent:
         self._tools = {tool.name: tool for tool in tools}
         self._max_turns = max_turns
 
-    def run(self, user_text: str) -> str:
-        """Let the model use the tools, then return its reply to the user."""
+    def run(self, user_text: str, history: list[dict] | None = None) -> str:
+        """Let the model use the tools, then return its reply to the user.
+        history: the earlier messages, such as {"role": "user", "content": "Hi"}."""
         # The model remembers nothing between two calls: this list is its memory.
-        conversation: list = [{"role": "user", "content": user_text}]
+        conversation: list = [*(history or []), {"role": "user", "content": user_text}]
 
         for _ in range(self._max_turns):
             response = self._ask_model(conversation)

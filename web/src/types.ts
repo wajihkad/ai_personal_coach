@@ -33,6 +33,12 @@ export type Routine = RoutineDetails & {
   id: number
 }
 
+// One message of the conversation with the coach.
+export type ChatMessage = {
+  role: 'user' | 'assistant'
+  content: string
+}
+
 export type Page = { name: 'today' } | { name: 'history' } | { name: 'goal'; goalId: number }
 
 // The type of save() in App.tsx.

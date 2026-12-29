@@ -5,7 +5,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 import openai
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -22,6 +22,9 @@ from coach.storage.database import Database, RoutineTaskError, UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
 
 logger = logging.getLogger(__name__)
+
+# The model reads the whole history each time: a longer one is slower and costs more.
+MAX_HISTORY = 20
 
 
 def get_database() -> Database:
@@ -136,8 +139,16 @@ class RoutineRequest(BaseModel):
         )
 
 
+class ChatMessage(BaseModel):
+    """Same fields as `ChatMessage` in web/src/types.ts."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
+    history: list[ChatMessage] = []  # the earlier messages, kept by React
 
 
 class ChatReply(BaseModel):
@@ -270,7 +281,9 @@ def delete_routine(routine_id: int, database: DatabaseDep) -> None:
 
 @app.post("/chat")
 def chat(request: ChatRequest, database: DatabaseDep, client: OpenAIDep) -> ChatReply:
-    """Give the message to the agent. It may add, change or delete tasks."""
+    """Give the message to the agent. It may add, change or delete tasks.
+    The API does not keep the conversation: React sends it each time."""
+    history = [message.model_dump() for message in request.history[-MAX_HISTORY:]]
     agent = Agent(
         client,
         settings.chat_model,
@@ -278,7 +291,7 @@ def chat(request: ChatRequest, database: DatabaseDep, client: OpenAIDep) -> Chat
         planning_tools(database),
     )
     try:
-        return ChatReply(reply=agent.run(request.message))
+        return ChatReply(reply=agent.run(request.message, history))
     except openai.APIError as error:
         logger.exception("The OpenAI call failed")
         raise HTTPException(

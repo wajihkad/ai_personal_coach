@@ -5,7 +5,7 @@ import TaskList from '../components/TaskList'
 import { daysOfMonth, formatLongDay, monthOf } from '../dates'
 import { groupByDayDone } from '../tasks'
 import type { Goal, Save } from '../types'
-import { useTasks } from '../useTasks'
+import { useTasks } from '../useList'
 
 type Props = {
   goals: Goal[]

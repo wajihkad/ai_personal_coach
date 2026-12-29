@@ -80,6 +80,7 @@ class TaskResponse(BaseModel):
     durationMinutes: int
     plannedFor: date | None
     completedAt: datetime | None
+    routineId: int | None
 
 
 class TaskRequest(BaseModel):
@@ -104,6 +105,8 @@ class TaskProgress(BaseModel):
 
 
 class RoutineResponse(BaseModel):
+    """Same fields as `Routine` in web/src/types.ts."""
+
     id: int
     goalId: int
     description: str
@@ -150,6 +153,7 @@ def _to_response(task: Task) -> TaskResponse:
         durationMinutes=task.duration_minutes,
         plannedFor=task.planned_for,
         completedAt=task.completed_at,
+        routineId=task.routine_id,
     )
 
 

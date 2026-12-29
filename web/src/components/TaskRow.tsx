@@ -18,6 +18,7 @@ function TaskRow({ task, hide, onToggle, onEdit }: Props) {
       <label>
         <input type="checkbox" checked={done} onChange={onToggle} />
         <span className="description">{task.description}</span>
+        {task.routineId !== null && <span className="tag">Routine</span>}
       </label>
 
       {hide !== 'day' && <span className="day">{dayLabel(task)}</span>}

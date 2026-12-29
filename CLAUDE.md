@@ -25,7 +25,7 @@ ai_personal_coach/
 │   ├── chat/                # the chat agent
 │   │   ├── agent.py         # Agent: the loop, works with any list of tools
 │   │   ├── tool.py          # @tool: turns a function into a tool
-│   │   ├── planning_tools.py # the tools: list, create, change and delete tasks
+│   │   ├── planning_tools.py # the tools: manage the tasks and the routines
 │   │   └── prompts.py       # the instructions given to the model
 │   └── storage/
 │       ├── database.py      # Database interface: what the app needs from a database
@@ -36,8 +36,8 @@ ai_personal_coach/
 └── web/src/                 # React app
     ├── App.tsx              # the menu, the current page and the coach
     ├── api.ts               # all the calls to the API
-    ├── useTasks.ts          # loads a list of tasks
-    ├── tasks.ts, dates.ts   # small functions without React
+    ├── useList.ts           # loads a list of tasks or routines
+    ├── tasks.ts, dates.ts, rrule.ts # small functions without React
     ├── pages/               # Today, History, a goal
     └── components/          # what the pages are made of
 ```

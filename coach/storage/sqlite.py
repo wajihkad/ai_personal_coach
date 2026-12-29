@@ -414,6 +414,7 @@ def _to_task(row: sqlite3.Row) -> Task:
         created_at=datetime.fromisoformat(row["created_at"]),
         planned_for=date.fromisoformat(planned_for) if planned_for else None,
         completed_at=datetime.fromisoformat(completed_at) if completed_at else None,
+        routine_id=row["routine_id"],
     )
 
 

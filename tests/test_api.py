@@ -34,6 +34,7 @@ def test_get_today(client):
         "durationMinutes": 30,
         "plannedFor": date.today().isoformat(),
         "completedAt": None,
+        "routineId": None,
     }
 
 

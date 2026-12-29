@@ -17,6 +17,20 @@ export type Task = TaskDetails & {
   id: number
   domain: string
   completedAt: string | null // null = not done yet
+  routineId: number | null // null = a single task
+}
+
+// What the user can write in a routine.
+export type RoutineDetails = {
+  goalId: number
+  description: string
+  durationMinutes: number
+  rrule: string // when it happens, see rrule.ts
+  startsOn: string // a day such as 2026-12-28
+}
+
+export type Routine = RoutineDetails & {
+  id: number
 }
 
 export type Page = { name: 'today' } | { name: 'history' } | { name: 'goal'; goalId: number }

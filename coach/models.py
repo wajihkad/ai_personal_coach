@@ -32,6 +32,7 @@ class Task(TaskDetails):
     domain: str
     created_at: datetime
     completed_at: datetime | None  # when it was done, None = not done yet
+    routine_id: int | None  # the routine it comes from, None = a single task
 
 
 @dataclass

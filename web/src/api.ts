@@ -1,4 +1,7 @@
-import type { Goal, Task, TaskDetails } from './types'
+import type { Goal, RoutineDetails, TaskDetails } from './types'
+
+// The API answered, but it did not accept what we sent.
+export class RefusedError extends Error {}
 
 // Vite forwards /api/... to the Python API (see vite.config.ts).
 async function request(method: string, path: string, body?: unknown): Promise<Response> {
@@ -7,6 +10,7 @@ async function request(method: string, path: string, body?: unknown): Promise<Re
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+  if (response.status === 409 || response.status === 422) throw new RefusedError()
   if (!response.ok) throw new Error(`${method} /${path} failed: ${response.status}`)
   return response
 }
@@ -15,8 +19,8 @@ export async function fetchGoals(): Promise<Goal[]> {
   return (await request('GET', 'goals')).json()
 }
 
-// path: tasks/today, tasks/completed?from=...&to=... or goals/1/tasks
-export async function fetchTasks(path: string): Promise<Task[]> {
+// path: tasks/today, tasks/completed?from=...&to=..., goals/1/tasks or goals/1/routines
+export async function fetchList<Item>(path: string): Promise<Item[]> {
   return (await request('GET', path)).json()
 }
 
@@ -34,6 +38,18 @@ export function setTaskDone(id: number, done: boolean) {
 
 export function deleteTask(id: number) {
   return request('DELETE', `tasks/${id}`)
+}
+
+export function createRoutine(details: RoutineDetails) {
+  return request('POST', 'routines', details)
+}
+
+export function updateRoutine(id: number, details: RoutineDetails) {
+  return request('PUT', `routines/${id}`, details)
+}
+
+export function deleteRoutine(id: number) {
+  return request('DELETE', `routines/${id}`)
 }
 
 export async function sendMessage(message: string): Promise<string> {

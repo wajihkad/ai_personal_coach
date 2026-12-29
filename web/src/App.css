@@ -69,8 +69,9 @@ main > header p {
   font-weight: 400;
 }
 
-/* Tasks */
-.task {
+/* Tasks and routines */
+.task,
+.routine {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -100,6 +101,16 @@ main > header p {
   overflow-wrap: anywhere;
 }
 
+/* Shows that a task comes from a routine */
+.tag {
+  flex: none;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .day,
 .goal,
 .minutes {
@@ -123,6 +134,10 @@ main > header p {
 
 .done .description {
   color: var(--muted);
+}
+
+.routine .description {
+  flex: 1;
 }
 
 .edit {
@@ -149,7 +164,7 @@ main > header p {
   accent-color: var(--text);
 }
 
-/* Form to add or change a task */
+/* Form to add or change a task or a routine */
 .task-form {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -179,6 +194,40 @@ main > header p {
 
 .wide {
   grid-column: 1 / -1;
+}
+
+.rule {
+  grid-column: span 2;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.weekdays label {
+  flex-direction: row;
+  align-items: center;
+  color: var(--text);
+}
+
+.weekdays input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--text);
 }
 
 .buttons {
@@ -333,12 +382,14 @@ main > header p {
     padding: 16px;
   }
 
-  .task {
+  .task,
+  .routine {
     flex-wrap: wrap;
     gap: 2px 12px;
   }
 
-  .task label {
+  .task label,
+  .routine .description {
     flex-basis: 100%;
   }
 

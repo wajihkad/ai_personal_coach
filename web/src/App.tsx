@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchGoals } from './api'
+import { fetchGoals, RefusedError } from './api'
 import ChatBox from './components/ChatBox'
 import ErrorMessage from './components/ErrorMessage'
 import Menu from './components/Menu'
@@ -8,7 +8,7 @@ import HistoryPage from './pages/HistoryPage'
 import TodayPage from './pages/TodayPage'
 import { isDone } from './tasks'
 import type { Goal, Page } from './types'
-import { useTasks } from './useTasks'
+import { useTasks } from './useList'
 import './App.css'
 
 function App() {
@@ -39,8 +39,10 @@ function App() {
       await request
       setSaveError('')
       return true
-    } catch {
-      setSaveError('Your change was not saved. Is the API running?')
+    } catch (error) {
+      const refused = error instanceof RefusedError
+      const advice = refused ? 'Check what you wrote.' : 'Is the API running?'
+      setSaveError(`Your change was not saved. ${advice}`)
       return false
     } finally {
       reload()

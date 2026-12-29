@@ -1,16 +1,17 @@
 from __future__ import annotations
 
-# The tools the coach uses to manage the tasks. The model reads the docstrings and
-# the Field descriptions, so write them for the model.
+# The tools the coach uses to manage the tasks and the routines. The model reads the
+# docstrings and the Field descriptions, so write them for the model.
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
 from typing import Annotated
 
-from pydantic import Field
+from pydantic import AfterValidator, Field
 
 from coach.chat.tool import Tool, ToolError, tool
-from coach.models import Goal, Task, TaskDetails
+from coach.models import Goal, Routine, RoutineDetails, Task, TaskDetails
+from coach.recurrence import check_rrule
 from coach.storage.database import Database, RoutineTaskError, UnknownGoalError
 
 GoalId = Annotated[
@@ -25,6 +26,18 @@ Description = Annotated[
 Minutes = Annotated[int, Field(ge=5)]
 PlannedFor = Annotated[
     date | None, Field(description="The day to do it, or null for some day.")
+]
+RoutineId = Annotated[int, Field(description="An id returned by list_routines.")]
+Rrule = Annotated[
+    str,
+    AfterValidator(check_rrule),
+    Field(
+        description="When it happens, as an iCalendar RRULE without hours. "
+        "Examples: FREQ=DAILY or FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE"
+    ),
+]
+StartsOn = Annotated[
+    date, Field(description="The first day it can happen. Today if the user says none.")
 ]
 
 
@@ -84,6 +97,57 @@ def planning_tools(database: Database) -> list[Tool]:
             raise ToolError(f"There is no task with id {task_id}")
         return "Deleted"
 
+    @tool
+    def list_routines(goal_id: GoalId) -> list[Routine]:
+        """List the routines of one goal: the tasks that come back."""
+        return database.list_routines(goal_id)
+
+    @tool
+    def create_routine(
+        goal_id: GoalId,
+        description: Description,
+        duration_minutes: Minutes,
+        rrule: Rrule,
+        starts_on: StartsOn,
+    ) -> Routine:
+        """Save one new routine. The app then creates its task on each day it happens,
+        today included: do not create these tasks yourself."""
+        details = RoutineDetails(
+            goal_id, description, duration_minutes, rrule, starts_on
+        )
+        with _explain_mistakes():
+            routine = database.create_routine(details)
+        database.create_routine_tasks(date.today())
+        return routine
+
+    @tool
+    def update_routine(
+        routine_id: RoutineId,
+        goal_id: GoalId,
+        description: Description,
+        duration_minutes: Minutes,
+        rrule: Rrule,
+        starts_on: StartsOn,
+    ) -> Routine:
+        """Change a routine and its unfinished task. Every value is replaced: repeat
+        those that stay the same."""
+        details = RoutineDetails(
+            goal_id, description, duration_minutes, rrule, starts_on
+        )
+        with _explain_mistakes():
+            routine = database.update_routine(routine_id, details)
+        if routine is None:
+            raise ToolError(f"There is no routine with id {routine_id}")
+        database.create_routine_tasks(date.today())
+        return routine
+
+    @tool
+    def delete_routine(routine_id: RoutineId) -> str:
+        """Delete a routine and its unfinished task. What was done is kept."""
+        if not database.delete_routine(routine_id):
+            raise ToolError(f"There is no routine with id {routine_id}")
+        return "Deleted"
+
     return [
         list_goals,
         list_today,
@@ -91,6 +155,10 @@ def planning_tools(database: Database) -> list[Tool]:
         create_task,
         update_task,
         delete_task,
+        list_routines,
+        create_routine,
+        update_routine,
+        delete_routine,
     ]
 
 

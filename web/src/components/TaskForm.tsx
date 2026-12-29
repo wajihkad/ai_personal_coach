@@ -6,11 +6,12 @@ type Props = {
   goals: Goal[]
   onSubmit: (details: TaskDetails) => void
   onCancel: () => void
-  onDelete?: () => void // only for a task that already exists
+  onDelete?: () => void // only for a single task that already exists
+  fixedDay?: boolean // the routine chooses the day, not the user
 }
 
 // The same form adds a task and changes one.
-function TaskForm({ initial, goals, onSubmit, onCancel, onDelete }: Props) {
+function TaskForm({ initial, goals, onSubmit, onCancel, onDelete, fixedDay }: Props) {
   const [details, setDetails] = useState(initial)
 
   function change(changes: Partial<TaskDetails>) {
@@ -58,9 +59,10 @@ function TaskForm({ initial, goals, onSubmit, onCancel, onDelete }: Props) {
         />
       </label>
       <label>
-        Day (empty for some day)
+        {fixedDay ? 'Day (set by its routine)' : 'Day (empty for some day)'}
         <input
           type="date"
+          disabled={fixedDay}
           value={details.plannedFor ?? ''}
           onChange={(event) => change({ plannedFor: event.target.value || null })}
         />

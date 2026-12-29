@@ -153,6 +153,41 @@ def test_model_is_told_that_a_routine_task_cannot_be_deleted(database):
     assert "routine" in tool_results(client.inputs[1])["a"]["error"]
 
 
+def test_model_can_create_change_and_delete_a_routine(database):
+    routine = {
+        "goal_id": 2,
+        "description": "Chords",
+        "duration_minutes": 20,
+        "rrule": "FREQ=DAILY",
+        "starts_on": date.today().isoformat(),
+    }
+    shorter = routine | {"routine_id": 1, "duration_minutes": 10}
+    wrong = routine | {"rrule": "every day"}
+    client = FakeClient(
+        calls_tools(
+            tool_call("a", "create_routine", json.dumps(wrong)),
+            tool_call("b", "create_routine", json.dumps(routine)),
+            tool_call("c", "list_today"),
+            tool_call("d", "update_routine", json.dumps(shorter)),
+            tool_call("e", "list_today"),
+            tool_call("f", "delete_routine", '{"routine_id": 1}'),
+            tool_call("g", "list_routines", '{"goal_id": 2}'),
+            tool_call("h", "delete_routine", '{"routine_id": 1}'),
+        ),
+        replies("Done."),
+    )
+
+    run_chat("20 min of chords every day", database, client)
+
+    results = tool_results(client.inputs[1])
+    assert "rrule" in results["a"]["error"]
+    assert [task["duration_minutes"] for task in results["c"]] == [20]
+    assert [task["duration_minutes"] for task in results["e"]] == [10]
+    assert (results["f"], results["g"]) == ("Deleted", [])
+    assert "no routine" in results["h"]["error"]
+    assert database.list_today(date.today()) == []
+
+
 def test_agent_works_with_any_tool():
     @tool
     def add(a: int, b: int) -> int:

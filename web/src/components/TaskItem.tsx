@@ -15,6 +15,7 @@ type Props = {
 // One task of a list: a row, or a form while the user edits it.
 function TaskItem({ task, goals, save, hide }: Props) {
   const [editing, setEditing] = useState(false)
+  const fromRoutine = task.routineId !== null
 
   function handleToggle() {
     save(setTaskDone(task.id, !isDone(task)))
@@ -37,7 +38,8 @@ function TaskItem({ task, goals, save, hide }: Props) {
           goals={goals}
           onSubmit={handleSubmit}
           onCancel={() => setEditing(false)}
-          onDelete={handleDelete}
+          onDelete={fromRoutine ? undefined : handleDelete}
+          fixedDay={fromRoutine}
         />
       </li>
     )

@@ -53,6 +53,17 @@ ON tasks (routine_id, planned_for)
 WHERE routine_id IS NOT NULL
 """
 
+# Copy each routine of this weekday into tasks. If the task of the day is already
+# there, the unique index refuses a second one and we do nothing.
+_CREATE_ROUTINE_TASKS = """
+INSERT INTO tasks
+    (goal_id, description, duration_minutes, created_at, planned_for, routine_id)
+SELECT goal_id, description, duration_minutes, :now, :today, id
+FROM routines
+WHERE instr(weekdays, :weekday) > 0 -- "0,2" contains "2"
+ON CONFLICT DO NOTHING
+"""
+
 # Before 2026-12-28, tasks were "actions" that belonged to one day. We only know
 # the day, so a finished action is completed on that day at midnight.
 _COPY_ACTIONS_TO_TASKS = """
@@ -128,6 +139,17 @@ class SqliteDatabase:
         with self.connect() as connection:
             rows = connection.execute(_SELECT_GOALS).fetchall()
         return [_to_goal(row) for row in rows]
+
+    def create_routine_tasks(self, today: date) -> None:
+        with self.connect() as connection:
+            connection.execute(
+                _CREATE_ROUTINE_TASKS,
+                {
+                    "now": _to_text(datetime.now()),
+                    "today": today.isoformat(),
+                    "weekday": str(today.weekday()),  # 0 = Monday
+                },
+            )
 
     def list_today(self, today: date) -> list[Task]:
         return self._list_tasks(

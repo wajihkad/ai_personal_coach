@@ -8,7 +8,7 @@ import pytest
 from coach.models import TaskDetails
 from coach.storage.database import UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
-from tests.conftest import add_sample_tasks
+from tests.conftest import add_routine, add_sample_tasks
 
 TODAY = date(2026, 12, 28)
 YESTERDAY = TODAY - timedelta(days=1)
@@ -174,10 +174,7 @@ def add_routine_task(database, routine_id: int | None, day: str) -> None:
 
 
 def test_a_routine_has_only_one_task_per_day(database):
-    with database.connect() as connection:
-        connection.execute(
-            "INSERT INTO routines VALUES (1, 2, 'Chords', 20, '0,2', '2026-12-28')"
-        )
+    add_routine(database, "0,2")
     add_routine_task(database, 1, "2026-12-28")
     add_routine_task(database, 1, "2026-12-30")  # another day is fine
     with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
@@ -201,3 +198,24 @@ def test_tasks_from_before_routines_are_kept(database):
     database.init()  # the second time, the column is already there
 
     assert database.list_today(TODAY) == [task]
+
+
+def test_routine_tasks_are_created_on_the_right_days(database):
+    add_routine(database, "0,2")  # TODAY is a Monday
+    for days in range(7):
+        database.create_routine_tasks(TODAY + timedelta(days=days))
+    planned = [task.planned_for for task in database.list_by_goal(2)]
+    assert planned == [date(2026, 12, 28), date(2026, 12, 30)]
+
+
+def test_routine_task_is_created_once_and_stays_done(database):
+    add_routine(database, "0")
+    database.create_routine_tasks(TODAY)
+    [task] = database.list_today(TODAY)
+    database.set_completed(task.id, datetime(2026, 12, 28, 9, 0))
+
+    database.create_routine_tasks(TODAY)
+
+    [same_task] = database.list_today(TODAY)
+    assert same_task.id == task.id
+    assert same_task.completed_at is not None

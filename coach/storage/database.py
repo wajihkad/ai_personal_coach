@@ -18,6 +18,10 @@ class Database(Protocol):
 
     def list_goals(self) -> list[Goal]: ...
 
+    def create_routine_tasks(self, today: date) -> None:
+        """Create today's task of each routine. Calling it again changes nothing."""
+        ...
+
     def list_today(self, today: date) -> list[Task]:
         """What is left to do, planned for today or before, and what was done today."""
         ...

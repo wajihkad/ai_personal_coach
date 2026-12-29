@@ -28,8 +28,15 @@ def get_database() -> Database:
     return SqliteDatabase(settings.data_dir / "coach.db")
 
 
-# FastAPI calls get_database() and passes the result to the endpoint.
-DatabaseDep = Annotated[Database, Depends(get_database)]
+def get_database_with_routines() -> Database:
+    """The database, with today's routine tasks already created."""
+    database = get_database()
+    database.create_routine_tasks(date.today())
+    return database
+
+
+# FastAPI calls this function before each endpoint and passes it the result.
+DatabaseDep = Annotated[Database, Depends(get_database_with_routines)]
 
 
 def get_openai_client() -> openai.OpenAI:

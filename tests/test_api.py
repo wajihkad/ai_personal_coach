@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from coach.api.app import app, get_openai_client
 from coach.config import settings
 from coach.storage.sqlite import SqliteDatabase
-from tests.conftest import add_sample_tasks
+from tests.conftest import add_routine, add_sample_tasks
 from tests.fake_openai import FakeClient, calls_tools, create_task_call, replies
 
 
@@ -42,6 +42,13 @@ def test_get_goals(client):
     assert [goal["domain"] for goal in goals] == ["Chess", "Guitar", "Piano"]
     assert goals[0]["description"] == "Reach 1200 on Lichess"
     assert goals[0]["tasksLeft"] == 1
+
+
+def test_routine_is_counted_even_before_today_is_opened(client, tmp_path):
+    add_routine(SqliteDatabase(tmp_path / "coach.db"), str(date.today().weekday()))
+    assert client.get("/goals").json()[1]["tasksLeft"] == 2
+    today = client.get("/tasks/today").json()
+    assert [task["description"] for task in today].count("Chords") == 1
 
 
 def test_get_goal_tasks(client):

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { sendMessage } from '../api'
 import type { ChatMessage } from '../types'
 import ErrorMessage from './ErrorMessage'
+import Message from './Message'
+import Thinking from './Thinking'
 
 // onFinished: tells the parent that the coach may have changed today's tasks.
 function ChatBox({ onFinished }: { onFinished: () => void }) {
@@ -19,18 +21,19 @@ function ChatBox({ onFinished }: { onFinished: () => void }) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault() // without this, the browser reloads the page
+    const question: ChatMessage = { role: 'user', content: message }
+    setHistory([...history, question]) // show it now, before the reply
+    setMessage('')
     setWaiting(true)
     setError('')
 
     try {
       const reply = await sendMessage(message, history)
-      setHistory([
-        ...history,
-        { role: 'user', content: message },
-        { role: 'assistant', content: reply },
-      ])
-      setMessage('')
+      setHistory([...history, question, { role: 'assistant', content: reply }])
     } catch (error) {
+      // Put everything back as before, so the user can send it again.
+      setHistory(history)
+      setMessage(message)
       setError(error instanceof Error ? error.message : 'Something went wrong.')
     } finally {
       setWaiting(false)
@@ -46,9 +49,9 @@ function ChatBox({ onFinished }: { onFinished: () => void }) {
       <div className="history" role="log" ref={historyBox}>
         {nothingYet && <p>Tell me how much time you have, and I will plan your day.</p>}
         {history.map((message, index) => (
-          <p key={index} className={`message ${message.role}`}>{message.content}</p>
+          <Message key={index} message={message} />
         ))}
-        {waiting && <p>The coach is thinking...</p>}
+        {waiting && <Thinking />}
       </div>
       {error && <ErrorMessage text={error} />}
       <form onSubmit={handleSubmit}>

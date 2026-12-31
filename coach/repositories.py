@@ -7,15 +7,23 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Protocol
 
-from coach.models import Goal, Routine, RoutineDetails, Task, TaskDetails
+from coach.models import Goal, GoalDetails, Routine, RoutineDetails, Task, TaskDetails
 
 
 class UnknownGoalError(Exception):
     """The task or the routine points to a goal that does not exist."""
 
 
+class DuplicateGoalError(Exception):
+    """There is already a goal with this domain."""
+
+
 class GoalRepository(Protocol):
     def list_all(self) -> list[Goal]: ...
+
+    def create(self, details: GoalDetails) -> Goal:
+        """Raises DuplicateGoalError if the domain is already used."""
+        ...
 
 
 class TaskRepository(Protocol):

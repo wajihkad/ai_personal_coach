@@ -4,7 +4,7 @@ from __future__ import annotations
 # No SQL and no JSON here. The API and the coach's tools both use the Planner.
 from datetime import date, datetime
 
-from coach.models import Goal, Routine, RoutineDetails, Task, TaskDetails
+from coach.models import Goal, GoalDetails, Routine, RoutineDetails, Task, TaskDetails
 from coach.recurrence import happens_on
 from coach.repositories import Storage
 
@@ -22,6 +22,11 @@ class Planner:
     def list_goals(self) -> list[Goal]:
         with self._storage.transaction() as saved:
             return saved.goals.list_all()
+
+    def create_goal(self, details: GoalDetails) -> Goal:
+        """Raises DuplicateGoalError if the domain is already used."""
+        with self._storage.transaction() as saved:
+            return saved.goals.create(details)
 
     def list_today(self, today: date) -> list[Task]:
         """What is left to do, planned for today or before, and what was done today."""

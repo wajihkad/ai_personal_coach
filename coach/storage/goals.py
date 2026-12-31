@@ -5,8 +5,8 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from coach.models import Goal
-from coach.repositories import UnknownGoalError
+from coach.models import Goal, GoalDetails
+from coach.repositories import DuplicateGoalError, UnknownGoalError
 from coach.storage.mappers import to_goal
 
 
@@ -36,3 +36,22 @@ class SqliteGoals:
             """
         ).fetchall()
         return [to_goal(row) for row in rows]
+
+    def create(self, details: GoalDetails) -> Goal:
+        try:
+            cursor = self._connection.execute(
+                "INSERT INTO goals (domain, description) VALUES (?, ?)",
+                (details.domain, details.description),
+            )
+        except sqlite3.IntegrityError as error:
+            if error.sqlite_errorname != "SQLITE_CONSTRAINT_UNIQUE":
+                raise
+            raise DuplicateGoalError(
+                f"There is already a goal named {details.domain}"
+            ) from error
+        return Goal(
+            id=cursor.lastrowid,
+            domain=details.domain,
+            description=details.description,
+            tasks_left=0,  # a new goal has no tasks
+        )

@@ -7,10 +7,18 @@ from datetime import date, datetime
 
 
 @dataclass
-class Goal:
-    id: int
-    domain: str
+class GoalDetails:
+    """What the user can write in a goal."""
+
+    domain: str  # its name on screen, such as "Guitar"
     description: str
+
+
+@dataclass
+class Goal(GoalDetails):
+    """A saved goal: its details, and what the app adds."""
+
+    id: int
     tasks_left: int  # how many of its tasks are not done yet
 
 

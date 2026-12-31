@@ -5,9 +5,9 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from coach.models import TaskDetails
+from coach.models import GoalDetails, TaskDetails
 from coach.planning import Planner, RoutineTaskError
-from coach.repositories import UnknownGoalError
+from coach.repositories import DuplicateGoalError, UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
 from tests.conftest import add_routine, add_sample_tasks
 
@@ -37,6 +37,20 @@ def test_new_database_has_goals_but_no_tasks(planner):
     goals = planner.list_goals()
     assert [goal.domain for goal in goals] == ["Chess", "Guitar", "Piano"]
     assert planner.list_today(TODAY) == []
+
+
+def test_create_goal(planner):
+    created = planner.create_goal(GoalDetails("Running", "Run 10 km"))
+    assert (created.domain, created.description) == ("Running", "Run 10 km")
+    assert created.tasks_left == 0
+    assert planner.list_goals()[-1] == created
+
+
+def test_create_goal_with_a_used_domain_is_rejected(planner):
+    before = planner.list_goals()
+    with pytest.raises(DuplicateGoalError, match="Chess"):
+        planner.create_goal(GoalDetails("Chess", "Another description"))
+    assert planner.list_goals() == before
 
 
 def test_create_task(planner):

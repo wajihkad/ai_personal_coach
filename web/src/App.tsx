@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { fetchGoals, RefusedError } from './api'
+import { useState } from 'react'
+import { RefusedError } from './api'
 import ChatBox from './components/ChatBox'
 import ErrorMessage from './components/ErrorMessage'
 import Menu from './components/Menu'
@@ -7,27 +7,17 @@ import GoalPage from './pages/GoalPage'
 import HistoryPage from './pages/HistoryPage'
 import TodayPage from './pages/TodayPage'
 import { isDone } from './tasks'
-import type { Goal, Page } from './types'
-import { useTasks } from './useList'
+import type { Page } from './types'
+import { useTasks, useGoals } from './useList'
 import './App.css'
 
 function App() {
   const [page, setPage] = useState<Page>({ name: 'today' })
-  const [goals, setGoals] = useState<Goal[]>([])
-  const [goalsFailed, setGoalsFailed] = useState(false)
   const [saveError, setSaveError] = useState('')
   // Adding 1 to the version makes every list on the screen load again.
   const [version, setVersion] = useState(0)
   const today = useTasks('tasks/today', version)
-
-  useEffect(() => {
-    fetchGoals()
-      .then((goals) => {
-        setGoals(goals)
-        setGoalsFailed(false)
-      })
-      .catch(() => setGoalsFailed(true))
-  }, [version])
+  const { goals, failed: goalsFailed } = useGoals(version)
 
   function reload() {
     setVersion((version) => version + 1)

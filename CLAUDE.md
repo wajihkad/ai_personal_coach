@@ -32,7 +32,8 @@ ai_personal_coach/
 │   └── storage/
 │       ├── database.py      # Database interface: what the app needs from a database
 │       ├── sqlite.py        # SQLite version: the queries
-│       └── schema.py        # the SQLite tables, and the migrations
+│       ├── schema.py        # the SQLite tables, and the migrations
+│       └── mappers.py       # converts between the SQLite rows and the models
 ├── data/                    # SQLite database, ignored by Git
 ├── plans/                   # the big picture and the daily plans
 ├── tests/                   # fake_openai.py is the fake model used by the tests

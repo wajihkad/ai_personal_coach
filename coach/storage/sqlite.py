@@ -10,6 +10,13 @@ from pathlib import Path
 from coach.models import Goal, Routine, RoutineDetails, Task, TaskDetails
 from coach.recurrence import happens_on
 from coach.storage.database import RoutineTaskError, UnknownGoalError
+from coach.storage.mappers import (
+    day_to_text,
+    moment_to_text,
+    to_goal,
+    to_routine,
+    to_task,
+)
 from coach.storage.schema import create_tables
 
 # A missed task stays until the next one replaces it. What was done is never deleted.
@@ -70,13 +77,13 @@ class SqliteDatabase:
     def list_goals(self) -> list[Goal]:
         with self.connect() as connection:
             rows = connection.execute(_SELECT_GOALS).fetchall()
-        return [_to_goal(row) for row in rows]
+        return [to_goal(row) for row in rows]
 
     def create_routine_tasks(self, today: date) -> None:
-        now = _to_text(datetime.now())
+        now = moment_to_text(datetime.now())
         with self.connect() as connection:
             rows = connection.execute("SELECT * FROM routines").fetchall()
-            for routine in [_to_routine(row) for row in rows]:
+            for routine in [to_routine(row) for row in rows]:
                 if happens_on(routine.rrule, routine.starts_on, today):
                     values = {"routine_id": routine.id, "today": today.isoformat()}
                     connection.execute(_DELETE_MISSED_TASK, values)
@@ -116,7 +123,7 @@ class SqliteDatabase:
         """`where` is SQL written in this file. What the user typed goes in `values`."""
         with self.connect() as connection:
             rows = connection.execute(_SELECT_TASKS + where, values).fetchall()
-        return [_to_task(row) for row in rows]
+        return [to_task(row) for row in rows]
 
     def create_task(self, details: TaskDetails) -> Task:
         with _check_goal(details.goal_id), self.connect() as connection:
@@ -130,15 +137,15 @@ class SqliteDatabase:
                     details.goal_id,
                     details.description,
                     details.duration_minutes,
-                    _to_text(datetime.now()),
-                    _day_to_text(details.planned_for),
+                    moment_to_text(datetime.now()),
+                    day_to_text(details.planned_for),
                 ),
             )
             row = _find_task(connection, cursor.lastrowid)
-        return _to_task(row)
+        return to_task(row)
 
     def update_task(self, task_id: int, details: TaskDetails) -> Task | None:
-        new_day = _day_to_text(details.planned_for)
+        new_day = day_to_text(details.planned_for)
         with _check_goal(details.goal_id), self.connect() as connection:
             task = _find_task(connection, task_id)
             if task is None:
@@ -160,7 +167,7 @@ class SqliteDatabase:
                 ),
             )
             row = _find_task(connection, task_id)
-        return _to_task(row)
+        return to_task(row)
 
     def delete_task(self, task_id: int) -> bool:
         with self.connect() as connection:
@@ -176,17 +183,17 @@ class SqliteDatabase:
         with self.connect() as connection:
             connection.execute(
                 "UPDATE tasks SET completed_at = ? WHERE id = ?",
-                (_to_text(completed_at) if completed_at else None, task_id),
+                (moment_to_text(completed_at) if completed_at else None, task_id),
             )
             row = _find_task(connection, task_id)
-        return _to_task(row) if row else None
+        return to_task(row) if row else None
 
     def list_routines(self, goal_id: int) -> list[Routine]:
         with self.connect() as connection:
             rows = connection.execute(
                 "SELECT * FROM routines WHERE goal_id = ? ORDER BY id", (goal_id,)
             ).fetchall()
-        return [_to_routine(row) for row in rows]
+        return [to_routine(row) for row in rows]
 
     def create_routine(self, details: RoutineDetails) -> Routine:
         with _check_goal(details.goal_id), self.connect() as connection:
@@ -202,12 +209,12 @@ class SqliteDatabase:
                     details.description,
                     details.duration_minutes,
                     details.rrule,
-                    _day_to_text(details.starts_on),
-                    _to_text(datetime.now()),
+                    day_to_text(details.starts_on),
+                    moment_to_text(datetime.now()),
                 ),
             )
             row = _find_routine(connection, cursor.lastrowid)
-        return _to_routine(row)
+        return to_routine(row)
 
     def update_routine(
         self, routine_id: int, details: RoutineDetails
@@ -225,13 +232,13 @@ class SqliteDatabase:
                     details.description,
                     details.duration_minutes,
                     details.rrule,
-                    _day_to_text(details.starts_on),
+                    day_to_text(details.starts_on),
                     routine_id,
                 ),
             )
             _delete_unfinished_tasks(connection, routine_id)
             row = _find_routine(connection, routine_id)
-        return _to_routine(row) if row else None
+        return to_routine(row) if row else None
 
     def delete_routine(self, routine_id: int) -> bool:
         with self.connect() as connection:
@@ -274,49 +281,4 @@ def _find_routine(
 def _delete_unfinished_tasks(connection: sqlite3.Connection, routine_id: int) -> None:
     connection.execute(
         "DELETE FROM tasks WHERE routine_id = ? AND completed_at IS NULL", (routine_id,)
-    )
-
-
-# SQLite has no date type: dates are stored as text, such as 2026-12-28T18:30:00.
-def _to_text(moment: datetime) -> str:
-    return moment.isoformat(timespec="seconds")
-
-
-def _day_to_text(day: date | None) -> str | None:
-    return day.isoformat() if day else None
-
-
-def _to_goal(row: sqlite3.Row) -> Goal:
-    return Goal(
-        id=row["id"],
-        domain=row["domain"],
-        description=row["description"],
-        tasks_left=row["tasks_left"],
-    )
-
-
-def _to_task(row: sqlite3.Row) -> Task:
-    planned_for, completed_at = row["planned_for"], row["completed_at"]
-    return Task(
-        id=row["id"],
-        goal_id=row["goal_id"],
-        domain=row["domain"],
-        description=row["description"],
-        duration_minutes=row["duration_minutes"],
-        created_at=datetime.fromisoformat(row["created_at"]),
-        planned_for=date.fromisoformat(planned_for) if planned_for else None,
-        completed_at=datetime.fromisoformat(completed_at) if completed_at else None,
-        routine_id=row["routine_id"],
-    )
-
-
-def _to_routine(row: sqlite3.Row) -> Routine:
-    return Routine(
-        id=row["id"],
-        goal_id=row["goal_id"],
-        description=row["description"],
-        duration_minutes=row["duration_minutes"],
-        rrule=row["rrule"],
-        starts_on=date.fromisoformat(row["starts_on"]),
-        created_at=datetime.fromisoformat(row["created_at"]),
     )

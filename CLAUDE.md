@@ -19,6 +19,7 @@ ai_personal_coach/
 ├── coach/
 │   ├── config.py            # loads config.toml and .env
 │   ├── models.py            # Goal, Task, Routine
+│   ├── planning.py          # Planner: the rules of the app, without SQL or JSON
 │   ├── recurrence.py        # when a routine happens (RRULE)
 │   ├── api/
 │   │   ├── app.py           # FastAPI endpoints used by the web app
@@ -31,7 +32,7 @@ ai_personal_coach/
 │   │   └── prompts.py       # the instructions given to the model
 │   └── storage/
 │       ├── database.py      # Database interface: what the app needs from a database
-│       ├── sqlite.py        # SQLite version: opens the database, calls the files below
+│       ├── sqlite.py        # SQLite version: the connection and the transactions
 │       ├── goals.py, tasks.py, routines.py # the queries, one file per subject
 │       ├── schema.py        # the SQLite tables, and the migrations
 │       └── mappers.py       # converts between the SQLite rows and the models
@@ -62,9 +63,12 @@ If you add a module, update this layout.
 ## Models and storage
 
 - The app's data structures live in `models.py`, without SQL or JSON.
-- The app uses the `Database` interface. Only `get_database()` in the API chooses the implementation.
+- The API and the coach's tools use the `Planner`, never the database directly. The rules live in `planning.py`:
+  what is allowed, and what changes together. A `Planner` method is one transaction.
+- The `Planner` uses the `Database` interface. Only `get_database()` in the API chooses the implementation.
 - All the SQL lives in `storage/`: the tables in `schema.py`, the queries in
-  `goals.py`, `tasks.py` and `routines.py`. These functions receive the connection, they never open it.
+  `goals.py`, `tasks.py` and `routines.py`. These classes receive the connection, they never open it, and they
+  contain no rule.
 - A task has no status: it is done when `completed_at` is set. Today and History are filters, not columns.
 - When a routine happens is an RRULE (RFC 5545, the calendar standard), read only by `recurrence.py`.
 - When a table changes, `create_tables()` moves the existing data to the new format.

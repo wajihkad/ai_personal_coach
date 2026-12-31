@@ -10,19 +10,6 @@ from coach.storage.database import UnknownGoalError
 from coach.storage.mappers import to_goal
 
 
-def list_all(connection: sqlite3.Connection) -> list[Goal]:
-    rows = connection.execute(
-        """
-        SELECT goals.*, COUNT(tasks.id) AS tasks_left
-        FROM goals
-        LEFT JOIN tasks ON tasks.goal_id = goals.id AND tasks.completed_at IS NULL
-        GROUP BY goals.id
-        ORDER BY goals.id
-        """
-    ).fetchall()
-    return [to_goal(row) for row in rows]
-
-
 @contextmanager
 def check_goal(goal_id: int) -> Iterator[None]:
     """Turn the foreign key error of SQLite into an error of the app."""
@@ -32,3 +19,20 @@ def check_goal(goal_id: int) -> Iterator[None]:
         if error.sqlite_errorname != "SQLITE_CONSTRAINT_FOREIGNKEY":
             raise
         raise UnknownGoalError(f"There is no goal with id {goal_id}") from error
+
+
+class SqliteGoals:
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self._connection = connection
+
+    def list_all(self) -> list[Goal]:
+        rows = self._connection.execute(
+            """
+            SELECT goals.*, COUNT(tasks.id) AS tasks_left
+            FROM goals
+            LEFT JOIN tasks ON tasks.goal_id = goals.id AND tasks.completed_at IS NULL
+            GROUP BY goals.id
+            ORDER BY goals.id
+            """
+        ).fetchall()
+        return [to_goal(row) for row in rows]

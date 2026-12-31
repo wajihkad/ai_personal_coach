@@ -4,11 +4,13 @@ import pytest
 
 from coach.chat.planning_tools import planning_tools
 from coach.chat.tool import tool
+from coach.planning import Planner
 from coach.storage.sqlite import SqliteDatabase
 
 
 def test_tool_builds_the_schema_from_the_function(tmp_path):
-    tools = {t.name: t for t in planning_tools(SqliteDatabase(tmp_path / "test.db"))}
+    planner = Planner(SqliteDatabase(tmp_path / "test.db"))
+    tools = {t.name: t for t in planning_tools(planner)}
     assert tools["list_goals"].schema()["parameters"]["required"] == []
 
     schema = tools["create_task"].schema()

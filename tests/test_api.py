@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from coach.api.app import app, get_openai_client
 from coach.config import settings
+from coach.planning import Planner
 from coach.storage.sqlite import SqliteDatabase
 from tests.conftest import add_routine, add_sample_tasks
 from tests.fake_openai import FakeClient, calls_tools, create_task_call, replies
@@ -18,7 +19,7 @@ from tests.fake_openai import FakeClient, calls_tools, create_task_call, replies
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "data_dir", tmp_path)
     with TestClient(app) as client:
-        add_sample_tasks(SqliteDatabase(tmp_path / "coach.db"))
+        add_sample_tasks(Planner(SqliteDatabase(tmp_path / "coach.db")))
         yield client
     app.dependency_overrides.clear()
 
@@ -46,14 +47,18 @@ def test_get_goals(client):
 
 
 def test_routine_is_counted_even_before_today_is_opened(client, tmp_path):
-    add_routine(SqliteDatabase(tmp_path / "coach.db"), "FREQ=DAILY", date.today())
+    add_routine(
+        Planner(SqliteDatabase(tmp_path / "coach.db")), "FREQ=DAILY", date.today()
+    )
     assert client.get("/goals").json()[1]["tasksLeft"] == 2
     today = client.get("/tasks/today").json()
     assert [task["description"] for task in today].count("Chords") == 1
 
 
 def test_routine_task_cannot_be_deleted(client, tmp_path):
-    add_routine(SqliteDatabase(tmp_path / "coach.db"), "FREQ=DAILY", date.today())
+    add_routine(
+        Planner(SqliteDatabase(tmp_path / "coach.db")), "FREQ=DAILY", date.today()
+    )
     task = client.get("/tasks/today").json()[-1]
     assert client.delete(f"/tasks/{task['id']}").status_code == 409
 

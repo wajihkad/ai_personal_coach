@@ -31,7 +31,8 @@ ai_personal_coach/
 │   │   └── prompts.py       # the instructions given to the model
 │   └── storage/
 │       ├── database.py      # Database interface: what the app needs from a database
-│       └── sqlite.py        # SQLite version: tables and all the SQL
+│       ├── sqlite.py        # SQLite version: the queries
+│       └── schema.py        # the SQLite tables, and the migrations
 ├── data/                    # SQLite database, ignored by Git
 ├── plans/                   # the big picture and the daily plans
 ├── tests/                   # fake_openai.py is the fake model used by the tests
@@ -60,10 +61,10 @@ If you add a module, update this layout.
 
 - The app's data structures live in `models.py`, without SQL or JSON.
 - The app uses the `Database` interface. Only `get_database()` in the API chooses the implementation.
-- All the SQL lives in `sqlite.py`.
+- All the SQL lives in `storage/`: the tables in `schema.py`, the queries in `sqlite.py`.
 - A task has no status: it is done when `completed_at` is set. Today and History are filters, not columns.
 - When a routine happens is an RRULE (RFC 5545, the calendar standard), read only by `recurrence.py`.
-- When a table changes, `init()` moves the existing data to the new format.
+- When a table changes, `create_tables()` moves the existing data to the new format.
 
 ## Chat agent (`coach/chat/`)
 

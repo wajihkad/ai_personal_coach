@@ -6,7 +6,7 @@ from datetime import date, datetime
 
 from coach.models import Goal, Routine, RoutineDetails, Task, TaskDetails
 from coach.recurrence import happens_on
-from coach.storage.database import Database
+from coach.repositories import Storage
 
 
 class RoutineTaskError(Exception):
@@ -16,37 +16,37 @@ class RoutineTaskError(Exception):
 class Planner:
     """Each method is one transaction: everything in it is saved, or nothing is."""
 
-    def __init__(self, database: Database) -> None:
-        self._database = database
+    def __init__(self, storage: Storage) -> None:
+        self._storage = storage
 
     def list_goals(self) -> list[Goal]:
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             return saved.goals.list_all()
 
     def list_today(self, today: date) -> list[Task]:
         """What is left to do, planned for today or before, and what was done today."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             return saved.tasks.list_today(today)
 
     def list_completed(self, first: date, last: date) -> list[Task]:
         """What was done between two days, both included. The most recent first."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             return saved.tasks.list_completed(first, last)
 
     def list_by_goal(self, goal_id: int) -> list[Task]:
         """What is done, the most recent first, then what is left, the next first."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             return saved.tasks.list_by_goal(goal_id)
 
     def create_task(self, details: TaskDetails) -> Task:
         """Raises UnknownGoalError if the goal is unknown."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             return saved.tasks.create(details)
 
     def update_task(self, task_id: int, details: TaskDetails) -> Task | None:
         """None if the task is unknown. Raises UnknownGoalError if the goal is, and
         RoutineTaskError if the task of a routine would change day."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             task = saved.tasks.find(task_id)
             if task is None:
                 return None
@@ -57,7 +57,7 @@ class Planner:
     def delete_task(self, task_id: int) -> bool:
         """False if the task is unknown. Raises RoutineTaskError for a routine: its
         task would come back."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             task = saved.tasks.find(task_id)
             if task is None:
                 return False
@@ -67,25 +67,25 @@ class Planner:
 
     def set_completed(self, task_id: int, completed_at: datetime | None) -> Task | None:
         """Mark the task as done, or not done with None. None if the id is unknown."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             return saved.tasks.set_completed(task_id, completed_at)
 
     def create_routine_tasks(self, today: date) -> None:
         """Create today's task of each routine, in place of the one that was missed.
         Calling it again changes nothing."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             for routine in saved.routines.list_all():
                 if happens_on(routine.rrule, routine.starts_on, today):
                     saved.tasks.delete_missed(routine.id, today)
                     saved.tasks.create_from_routine(routine.id, today)
 
     def list_routines(self, goal_id: int) -> list[Routine]:
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             return saved.routines.list_by_goal(goal_id)
 
     def create_routine(self, details: RoutineDetails) -> Routine:
         """Raises UnknownGoalError if the goal is unknown."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             return saved.routines.create(details)
 
     def update_routine(
@@ -94,7 +94,7 @@ class Planner:
         """Its unfinished task is deleted: create_routine_tasks() creates it again if it
         is still for today. None if the routine is unknown. Raises UnknownGoalError if
         the goal is."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             routine = saved.routines.update(routine_id, details)
             saved.tasks.delete_unfinished(routine_id)
             return routine
@@ -102,7 +102,7 @@ class Planner:
     def delete_routine(self, routine_id: int) -> bool:
         """Its unfinished task is deleted. What was done stays in History, as single
         tasks. False if the routine is unknown."""
-        with self._database.transaction() as saved:
+        with self._storage.transaction() as saved:
             saved.tasks.delete_unfinished(routine_id)
             saved.tasks.detach_from_routine(routine_id)
             return saved.routines.delete(routine_id)

@@ -7,7 +7,7 @@ import pytest
 
 from coach.models import TaskDetails
 from coach.planning import Planner, RoutineTaskError
-from coach.storage.database import UnknownGoalError
+from coach.repositories import UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
 from tests.conftest import add_routine, add_sample_tasks
 

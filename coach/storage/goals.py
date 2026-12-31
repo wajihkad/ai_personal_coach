@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from coach.models import Goal
-from coach.storage.database import UnknownGoalError
+from coach.repositories import UnknownGoalError
 from coach.storage.mappers import to_goal
 
 

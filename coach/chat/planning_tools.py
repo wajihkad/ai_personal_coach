@@ -13,7 +13,7 @@ from coach.chat.tool import Tool, ToolError, tool
 from coach.models import Goal, Routine, RoutineDetails, Task, TaskDetails
 from coach.planning import Planner, RoutineTaskError
 from coach.recurrence import check_rrule
-from coach.storage.database import UnknownGoalError
+from coach.repositories import UnknownGoalError
 
 GoalId = Annotated[
     int, Field(description="An id returned by list_goals. Never guess it.")

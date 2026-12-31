@@ -20,6 +20,7 @@ ai_personal_coach/
 │   ├── config.py            # loads config.toml and .env
 │   ├── models.py            # Goal, Task, Routine
 │   ├── planning.py          # Planner: the rules of the app, without SQL or JSON
+│   ├── repositories.py      # Storage interface: what the app needs to keep its data
 │   ├── recurrence.py        # when a routine happens (RRULE)
 │   ├── api/
 │   │   ├── app.py           # FastAPI endpoints used by the web app
@@ -31,7 +32,6 @@ ai_personal_coach/
 │   │   ├── planning_tools.py # the tools: manage the tasks and the routines
 │   │   └── prompts.py       # the instructions given to the model
 │   └── storage/
-│       ├── database.py      # Database interface: what the app needs from a database
 │       ├── sqlite.py        # SQLite version: the connection and the transactions
 │       ├── goals.py, tasks.py, routines.py # the queries, one file per subject
 │       ├── schema.py        # the SQLite tables, and the migrations
@@ -63,9 +63,10 @@ If you add a module, update this layout.
 ## Models and storage
 
 - The app's data structures live in `models.py`, without SQL or JSON.
-- The API and the coach's tools use the `Planner`, never the database directly. The rules live in `planning.py`:
+- The API and the coach's tools use the `Planner`, never the storage directly. The rules live in `planning.py`:
   what is allowed, and what changes together. A `Planner` method is one transaction.
-- The `Planner` uses the `Database` interface. Only `get_database()` in the API chooses the implementation.
+- The `Planner` uses the `Storage` interface. Only `get_storage()` in the API chooses the implementation.
+- `models.py`, `recurrence.py`, `planning.py` and `repositories.py` never import `api/`, `chat/` or `storage/`.
 - All the SQL lives in `storage/`: the tables in `schema.py`, the queries in
   `goals.py`, `tasks.py` and `routines.py`. These classes receive the connection, they never open it, and they
   contain no rule.

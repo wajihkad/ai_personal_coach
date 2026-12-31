@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-# What the app needs from a database, whatever the technology behind it.
+# What the app needs to keep its data, whatever the technology behind it.
+# storage/ is the SQLite version.
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -13,11 +14,11 @@ class UnknownGoalError(Exception):
     """The task or the routine points to a goal that does not exist."""
 
 
-class Goals(Protocol):
+class GoalRepository(Protocol):
     def list_all(self) -> list[Goal]: ...
 
 
-class Tasks(Protocol):
+class TaskRepository(Protocol):
     def find(self, task_id: int) -> Task | None: ...
 
     def list_today(self, today: date) -> list[Task]: ...
@@ -57,7 +58,7 @@ class Tasks(Protocol):
         ...
 
 
-class Routines(Protocol):
+class RoutineRepository(Protocol):
     def list_all(self) -> list[Routine]: ...
 
     def list_by_goal(self, goal_id: int) -> list[Routine]: ...
@@ -77,12 +78,12 @@ class Routines(Protocol):
 class Transaction:
     """The data of the app, during one transaction."""
 
-    goals: Goals
-    tasks: Tasks
-    routines: Routines
+    goals: GoalRepository
+    tasks: TaskRepository
+    routines: RoutineRepository
 
 
-class Database(Protocol):
+class Storage(Protocol):
     def init(self) -> None:
         """Create what is missing. Safe to call every time the app starts."""
         ...

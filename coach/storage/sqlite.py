@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-# The SQLite version of the Database interface: the connection and the transactions.
+# The SQLite version of Storage (repositories.py): the connection and the transactions.
 # The queries are in goals.py, tasks.py and routines.py.
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from coach.storage.database import Transaction
+from coach.repositories import Transaction
 from coach.storage.goals import SqliteGoals
 from coach.storage.routines import SqliteRoutines
 from coach.storage.schema import create_tables

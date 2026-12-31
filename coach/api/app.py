@@ -33,7 +33,7 @@ from coach.chat.planning_tools import planning_tools
 from coach.chat.prompts import chat_instructions
 from coach.config import settings
 from coach.planning import Planner, RoutineTaskError
-from coach.storage.database import Database, UnknownGoalError
+from coach.repositories import Storage, UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
 
 logger = logging.getLogger(__name__)
@@ -42,14 +42,14 @@ logger = logging.getLogger(__name__)
 MAX_HISTORY = 20
 
 
-def get_database() -> Database:
-    """The only place that chooses which database the app uses."""
+def get_storage() -> Storage:
+    """The only place that chooses where the app keeps its data."""
     return SqliteDatabase(settings.data_dir / "coach.db")
 
 
 def get_planner() -> Planner:
     """The planner, with today's routine tasks already created."""
-    planner = Planner(get_database())
+    planner = Planner(get_storage())
     planner.create_routine_tasks(date.today())
     return planner
 
@@ -72,7 +72,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # Runs once, when the API starts. The INFO logs show each tool call.
     logging.basicConfig(format="%(levelname)s %(name)s: %(message)s")
     logging.getLogger("coach").setLevel(logging.INFO)
-    get_database().init()
+    get_storage().init()
     yield
 
 

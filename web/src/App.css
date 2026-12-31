@@ -41,6 +41,20 @@ main > header p {
   border-right: 1px solid var(--border);
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 16px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.brand img {
+  width: 28px;
+  height: 28px;
+}
+
 .menu h2 {
   margin: 24px 12px 4px;
 }
@@ -458,6 +472,11 @@ main > header p {
     padding: 8px;
     border-right: none;
     border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    margin: 0 12px;
+    align-self: center;
   }
 
   .menu button {

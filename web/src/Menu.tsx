@@ -12,6 +12,10 @@ type Props = {
 function Menu({ page, goals, goalsFailed, todayLeft, onSelect }: Props) {
   return (
     <nav className="menu">
+      <p className="brand">
+        <img src="/favicon.svg" alt="" />
+        Sherpa
+      </p>
       <button
         aria-current={page.name === 'today' ? 'page' : undefined}
         onClick={() => onSelect({ name: 'today' })}

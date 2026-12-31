@@ -1,4 +1,4 @@
-import type { ChatMessage, RoutineDetails, TaskDetails } from './types'
+import type { ChatMessage, GoalDetails, RoutineDetails, TaskDetails } from './types'
 
 // The API answered, but it did not accept what we sent.
 export class RefusedError extends Error {}
@@ -23,6 +23,10 @@ async function request(method: string, path: string, body?: unknown): Promise<Re
 // path: tasks/today, tasks/completed?from=...&to=..., goals/1/tasks or goals/1/routines
 export async function fetchList<Item>(path: string): Promise<Item[]> {
   return (await request('GET', path)).json()
+}
+
+export function createGoal(details: GoalDetails) {
+  return request('POST', 'goals', details)
 }
 
 export function createTask(details: TaskDetails) {

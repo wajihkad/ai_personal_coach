@@ -1,5 +1,6 @@
+import AddGoal from './goals/AddGoal'
 import { goalColor } from './shared/goalColor'
-import type { Goal, Page } from './types'
+import type { Goal, Page, Save } from './types'
 
 type Props = {
   page: Page
@@ -7,9 +8,10 @@ type Props = {
   goalsFailed: boolean
   todayLeft: number
   onSelect: (page: Page) => void
+  save: Save
 }
 
-function Menu({ page, goals, goalsFailed, todayLeft, onSelect }: Props) {
+function Menu({ page, goals, goalsFailed, todayLeft, onSelect, save }: Props) {
   return (
     <nav className="menu">
       <p className="brand">
@@ -41,6 +43,7 @@ function Menu({ page, goals, goalsFailed, todayLeft, onSelect }: Props) {
           {goal.tasksLeft > 0 && <span className="count">{goal.tasksLeft}</span>}
         </button>
       ))}
+      <AddGoal save={save} />
     </nav>
   )
 }

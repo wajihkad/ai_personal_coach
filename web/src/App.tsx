@@ -50,6 +50,7 @@ function App() {
         goalsFailed={goalsFailed}
         todayLeft={todayLeft}
         onSelect={setPage}
+        save={save}
       />
 
       <main>

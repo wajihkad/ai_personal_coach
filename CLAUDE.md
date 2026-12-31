@@ -45,7 +45,7 @@ ai_personal_coach/
     ├── types.ts             # the shape of the data, same fields as schemas.py
     ├── useList.ts           # loads a list of goals, tasks or routines
     ├── pages/               # Today, History, a goal
-    ├── tasks/, routines/, chat/, calendar/ # one folder per subject
+    ├── goals/, tasks/, routines/, chat/, calendar/ # one folder per subject
     └── shared/              # what several subjects use
 ```
 

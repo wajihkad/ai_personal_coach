@@ -1,7 +1,11 @@
-export type Goal = {
-  id: number
-  domain: string
+// What the user can write in a goal.
+export type GoalDetails = {
+  domain: string // its name on screen, such as "Guitar"
   description: string
+}
+
+export type Goal = GoalDetails & {
+  id: number
   tasksLeft: number
 }
 

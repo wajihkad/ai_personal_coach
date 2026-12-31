@@ -1,6 +1,6 @@
-import { formatDay, toDay } from '../dates'
-import { goalColor } from '../goalColor'
-import { isDone } from '../tasks'
+import { formatDay, toDay } from '../shared/dates'
+import { goalColor } from '../shared/goalColor'
+import { isDone } from './tasks'
 import type { Task } from '../types'
 
 type Props = {

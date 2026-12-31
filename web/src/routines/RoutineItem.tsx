@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { deleteRoutine, updateRoutine } from '../api'
-import { describeRrule } from '../rrule'
+import { describeRrule } from './rrule'
 import type { Goal, Routine, RoutineDetails, Save } from '../types'
 import RoutineForm from './RoutineForm'
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { DEFAULT_RULE, readRrule, toRrule, WEEKDAYS } from '../rrule'
-import type { Frequency, SimpleRule } from '../rrule'
+import { DEFAULT_RULE, readRrule, toRrule, WEEKDAYS } from './rrule'
+import type { Frequency, SimpleRule } from './rrule'
 
 type Props = {
   rrule: string

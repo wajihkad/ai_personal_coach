@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { sendMessage } from '../api'
 import type { ChatMessage } from '../types'
-import ErrorMessage from './ErrorMessage'
+import ErrorMessage from '../shared/ErrorMessage'
 import Message from './Message'
 import Thinking from './Thinking'
 

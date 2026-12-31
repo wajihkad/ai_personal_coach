@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { Goal, TaskDetails } from '../types'
-import CommonFields from './CommonFields'
+import CommonFields from '../shared/CommonFields'
 
 type Props = {
   initial: TaskDetails

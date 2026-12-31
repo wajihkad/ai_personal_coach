@@ -1,4 +1,4 @@
-import { daysOfMonth, monthOf, toDay } from '../dates'
+import { daysOfMonth, monthOf, toDay } from '../shared/dates'
 import type { Task } from '../types'
 import CalendarDay from './CalendarDay'
 

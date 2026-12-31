@@ -1,5 +1,5 @@
-import { goalColor } from '../goalColor'
-import type { Goal, Page } from '../types'
+import { goalColor } from './shared/goalColor'
+import type { Goal, Page } from './types'
 
 type Props = {
   page: Page

@@ -40,12 +40,13 @@ ai_personal_coach/
 ├── plans/                   # the big picture and the daily plans
 ├── tests/                   # fake_openai.py is the fake model used by the tests
 └── web/src/                 # React app
-    ├── App.tsx              # the menu, the current page and the coach
+    ├── App.tsx, Menu.tsx    # the frame: the menu, the current page and the coach
     ├── api.ts               # all the calls to the API
-    ├── useList.ts           # loads a list of tasks or routines
-    ├── tasks.ts, dates.ts, rrule.ts # small functions without React
+    ├── types.ts             # the shape of the data, same fields as schemas.py
+    ├── useList.ts           # loads a list of goals, tasks or routines
     ├── pages/               # Today, History, a goal
-    └── components/          # what the pages are made of
+    ├── tasks/, routines/, chat/, calendar/ # one folder per subject
+    └── shared/              # what several subjects use
 ```
 
 If you add a module, update this layout.
@@ -93,6 +94,7 @@ If you add a module, update this layout.
 - Write a component in this order: props, `useState`, `handle...` functions, `return`. No logic of more than
   one line inside the JSX, and one component per file.
 - Bright colours are only for the goals, with `goalColor()`.
+- A new file goes in the folder of its subject, or in `shared/` if several subjects use it.
 - Change data with `save()` from `App.tsx`: it shows the error, or reloads the screen.
 - In JSON, names are in camelCase (`plannedFor`). In Python, they are in snake_case.
 

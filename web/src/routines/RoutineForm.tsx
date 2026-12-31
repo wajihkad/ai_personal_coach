@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { Goal, RoutineDetails } from '../types'
-import CommonFields from './CommonFields'
+import CommonFields from '../shared/CommonFields'
 import RepeatFields from './RepeatFields'
 
 type Props = {

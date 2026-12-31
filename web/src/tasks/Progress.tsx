@@ -1,4 +1,4 @@
-import { isDone, totalMinutes } from '../tasks'
+import { isDone, totalMinutes } from './tasks'
 import type { Task } from '../types'
 
 function Progress({ tasks }: { tasks: Task[] }) {

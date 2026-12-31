@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createTask } from '../api'
-import { toDay } from '../dates'
+import { toDay } from '../shared/dates'
 import type { Goal, Save, TaskDetails } from '../types'
 import TaskForm from './TaskForm'
 

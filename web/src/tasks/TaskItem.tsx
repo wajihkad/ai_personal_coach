@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { deleteTask, setTaskDone, updateTask } from '../api'
-import { isDone } from '../tasks'
+import { isDone } from './tasks'
 import type { Goal, Save, Task, TaskDetails } from '../types'
 import TaskForm from './TaskForm'
 import TaskRow from './TaskRow'

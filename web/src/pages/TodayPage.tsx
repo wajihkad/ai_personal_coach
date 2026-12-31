@@ -1,8 +1,8 @@
-import AddTask from '../components/AddTask'
-import ErrorMessage from '../components/ErrorMessage'
-import Progress from '../components/Progress'
-import TaskList from '../components/TaskList'
-import { formatLongDay, toDay } from '../dates'
+import AddTask from '../tasks/AddTask'
+import ErrorMessage from '../shared/ErrorMessage'
+import Progress from '../tasks/Progress'
+import TaskList from '../tasks/TaskList'
+import { formatLongDay, toDay } from '../shared/dates'
 import type { Goal, Save, Task } from '../types'
 
 type Props = {

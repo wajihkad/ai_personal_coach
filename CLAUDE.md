@@ -21,7 +21,9 @@ ai_personal_coach/
 │   ├── models.py            # Goal, Task, Routine
 │   ├── recurrence.py        # when a routine happens (RRULE)
 │   ├── api/
-│   │   └── app.py           # FastAPI endpoints used by the web app
+│   │   ├── app.py           # FastAPI endpoints used by the web app
+│   │   ├── schemas.py       # the JSON sent and received, same fields as types.ts
+│   │   └── mappers.py       # converts between the schemas and the models
 │   ├── chat/                # the chat agent
 │   │   ├── agent.py         # Agent: the loop, works with any list of tools
 │   │   ├── tool.py          # @tool: turns a function into a tool

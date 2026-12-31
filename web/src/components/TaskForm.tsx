@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { Goal, TaskDetails } from '../types'
+import CommonFields from './CommonFields'
 
 type Props = {
   initial: TaskDetails
@@ -25,39 +26,13 @@ function TaskForm({ initial, goals, onSubmit, onCancel, onDelete, fixedDay }: Pr
 
   return (
     <form className="task-form" onSubmit={handleSubmit}>
-      <label className="wide">
-        Task
-        <input
-          autoFocus
-          required
-          pattern=".*\S.*"
-          title="Write what you want to do"
-          placeholder="Play one slow game"
-          value={details.description}
-          onChange={(event) => change({ description: event.target.value })}
-        />
-      </label>
-      <label>
-        Goal
-        <select
-          value={details.goalId}
-          onChange={(event) => change({ goalId: Number(event.target.value) })}
-        >
-          {goals.map((goal) => (
-            <option key={goal.id} value={goal.id}>{goal.domain}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Minutes
-        <input
-          type="number"
-          required
-          min={5}
-          value={details.durationMinutes || ''}
-          onChange={(event) => change({ durationMinutes: Number(event.target.value) })}
-        />
-      </label>
+      <CommonFields
+        label="Task"
+        placeholder="Play one slow game"
+        details={details}
+        goals={goals}
+        onChange={change}
+      />
       <label>
         {fixedDay ? 'Day (set by its routine)' : 'Day (empty for some day)'}
         <input

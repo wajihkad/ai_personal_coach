@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { Goal, RoutineDetails } from '../types'
+import CommonFields from './CommonFields'
 import RepeatFields from './RepeatFields'
 
 type Props = {
@@ -25,39 +26,13 @@ function RoutineForm({ initial, goals, onSubmit, onCancel, onDelete }: Props) {
 
   return (
     <form className="task-form" onSubmit={handleSubmit}>
-      <label className="wide">
-        Routine
-        <input
-          autoFocus
-          required
-          pattern=".*\S.*"
-          title="Write what you want to do"
-          placeholder="Practise scales"
-          value={details.description}
-          onChange={(event) => change({ description: event.target.value })}
-        />
-      </label>
-      <label>
-        Goal
-        <select
-          value={details.goalId}
-          onChange={(event) => change({ goalId: Number(event.target.value) })}
-        >
-          {goals.map((goal) => (
-            <option key={goal.id} value={goal.id}>{goal.domain}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Minutes
-        <input
-          type="number"
-          required
-          min={5}
-          value={details.durationMinutes || ''}
-          onChange={(event) => change({ durationMinutes: Number(event.target.value) })}
-        />
-      </label>
+      <CommonFields
+        label="Routine"
+        placeholder="Practise scales"
+        details={details}
+        goals={goals}
+        onChange={change}
+      />
       <label>
         Starts on
         <input

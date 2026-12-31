@@ -5,11 +5,15 @@ export type Goal = {
   tasksLeft: number
 }
 
-// What the user can write in a task.
-export type TaskDetails = {
+// What a task and a routine have in common.
+export type CommonDetails = {
   goalId: number
   description: string
   durationMinutes: number
+}
+
+// What the user can write in a task.
+export type TaskDetails = CommonDetails & {
   plannedFor: string | null // a day such as 2026-12-28, null = some day
 }
 
@@ -21,10 +25,7 @@ export type Task = TaskDetails & {
 }
 
 // What the user can write in a routine.
-export type RoutineDetails = {
-  goalId: number
-  description: string
-  durationMinutes: number
+export type RoutineDetails = CommonDetails & {
   rrule: string // when it happens, see rrule.ts
   startsOn: string // a day such as 2026-12-28
 }

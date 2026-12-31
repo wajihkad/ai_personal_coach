@@ -12,6 +12,9 @@ What we want to do later, in no particular order. When we start something, it mo
 ## App
 
 - [ ] **Add new goals** on screen. Today there are only the three sample goals.
+- [ ] **Call the app Sherpa,** the guide who helps you climb towards your goals. Show the name in the menu
+      and in the browser tab.
+- [ ] **Make a logo:** a simple mountain with a path to the top. Use it for the browser tab icon too.
 - [ ] **Better design.**
 
 ## Project

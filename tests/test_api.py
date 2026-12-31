@@ -46,6 +46,24 @@ def test_get_goals(client):
     assert goals[0]["tasksLeft"] == 1
 
 
+def test_create_goal(client):
+    goal = {"domain": " Running ", "description": "Run 10 km"}
+    created = client.post("/goals", json=goal)
+    assert created.status_code == 201
+    assert created.json()["domain"] == "Running"  # without the spaces
+    assert client.get("/goals").json()[-1] == created.json()
+
+
+@pytest.mark.parametrize(
+    ("mistake", "status"),
+    [({"domain": " "}, 422), ({"description": ""}, 422), ({"domain": "Chess"}, 409)],
+)
+def test_invalid_goals_are_rejected(client, mistake, status):
+    goal = {"domain": "Running", "description": "Run 10 km"}
+    assert client.post("/goals", json=goal | mistake).status_code == status
+    assert len(client.get("/goals").json()) == 3
+
+
 def test_routine_is_counted_even_before_today_is_opened(client, tmp_path):
     add_routine(
         Planner(SqliteDatabase(tmp_path / "coach.db")), "FREQ=DAILY", date.today()

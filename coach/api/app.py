@@ -12,6 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from coach.api.mappers import (
+    to_goal_details,
     to_goal_response,
     to_routine_details,
     to_routine_response,
@@ -21,6 +22,7 @@ from coach.api.mappers import (
 from coach.api.schemas import (
     ChatReply,
     ChatRequest,
+    GoalRequest,
     GoalResponse,
     RoutineRequest,
     RoutineResponse,
@@ -33,7 +35,7 @@ from coach.chat.planning_tools import planning_tools
 from coach.chat.prompts import chat_instructions
 from coach.config import settings
 from coach.planning import Planner, RoutineTaskError
-from coach.repositories import Storage, UnknownGoalError
+from coach.repositories import DuplicateGoalError, Storage, UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
 
 logger = logging.getLogger(__name__)
@@ -84,6 +86,11 @@ def unknown_goal(_: Request, error: UnknownGoalError) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": str(error)})
 
 
+@app.exception_handler(DuplicateGoalError)
+def duplicate_goal(_: Request, error: DuplicateGoalError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": str(error)})
+
+
 @app.exception_handler(RoutineTaskError)
 def routine_task(_: Request, error: RoutineTaskError) -> JSONResponse:
     return JSONResponse(status_code=409, content={"detail": str(error)})
@@ -92,6 +99,11 @@ def routine_task(_: Request, error: RoutineTaskError) -> JSONResponse:
 @app.get("/goals")
 def get_goals(planner: PlannerDep) -> list[GoalResponse]:
     return [to_goal_response(goal) for goal in planner.list_goals()]
+
+
+@app.post("/goals", status_code=201)
+def create_goal(request: GoalRequest, planner: PlannerDep) -> GoalResponse:
+    return to_goal_response(planner.create_goal(to_goal_details(request)))
 
 
 @app.get("/goals/{goal_id}/tasks")

@@ -8,6 +8,9 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from coach.recurrence import check_rrule
 
+# A text that cannot be empty. The spaces around it are removed.
+RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
 
 class GoalResponse(BaseModel):
     """Same fields as `Goal` in web/src/types.ts."""
@@ -16,6 +19,13 @@ class GoalResponse(BaseModel):
     domain: str
     description: str
     tasksLeft: int
+
+
+class GoalRequest(BaseModel):
+    """The JSON received from React. Same fields as `GoalDetails` in types.ts."""
+
+    domain: RequiredText
+    description: RequiredText
 
 
 class TaskResponse(BaseModel):
@@ -35,7 +45,7 @@ class TaskRequest(BaseModel):
     """The JSON received from React. Same fields as `TaskDetails` in types.ts."""
 
     goalId: int
-    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    description: RequiredText
     durationMinutes: int = Field(ge=5)
     plannedFor: date | None
 
@@ -57,7 +67,7 @@ class RoutineResponse(BaseModel):
 
 class RoutineRequest(BaseModel):
     goalId: int
-    description: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    description: RequiredText
     durationMinutes: int = Field(ge=5)
     rrule: Annotated[
         str,

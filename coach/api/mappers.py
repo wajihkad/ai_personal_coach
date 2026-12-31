@@ -2,13 +2,18 @@ from __future__ import annotations
 
 # Converts between the JSON of the API (schemas.py) and the data of the app (models.py).
 from coach.api.schemas import (
+    GoalRequest,
     GoalResponse,
     RoutineRequest,
     RoutineResponse,
     TaskRequest,
     TaskResponse,
 )
-from coach.models import Goal, Routine, RoutineDetails, Task, TaskDetails
+from coach.models import Goal, GoalDetails, Routine, RoutineDetails, Task, TaskDetails
+
+
+def to_goal_details(request: GoalRequest) -> GoalDetails:
+    return GoalDetails(domain=request.domain, description=request.description)
 
 
 def to_task_details(request: TaskRequest) -> TaskDetails:

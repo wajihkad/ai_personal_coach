@@ -4,12 +4,17 @@ import type { ChatMessage, RoutineDetails, TaskDetails } from './types'
 export class RefusedError extends Error {}
 
 // Vite forwards /api/... to the Python API (see vite.config.ts).
-async function request(method: string, path: string, body?: unknown): Promise<Response> {
-  const response = await fetch(`/api/${path}`, {
+function send(method: string, path: string, body?: unknown): Promise<Response> {
+  return fetch(`/api/${path}`, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+}
+
+// Sends a request, and throws an error if it did not work.
+async function request(method: string, path: string, body?: unknown): Promise<Response> {
+  const response = await send(method, path, body)
   if (response.status === 409 || response.status === 422) throw new RefusedError()
   if (!response.ok) throw new Error(`${method} /${path} failed: ${response.status}`)
   return response
@@ -50,11 +55,8 @@ export function deleteRoutine(id: number) {
 
 // history: the earlier messages. The API does not remember them.
 export async function sendMessage(message: string, history: ChatMessage[]): Promise<string> {
-  const response = await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, history }),
-  }).catch(() => null) // the browser could not reach the server at all
+  // null: the browser could not reach the server at all
+  const response = await send('POST', 'chat', { message, history }).catch(() => null)
 
   if (response?.status === 502) throw new Error('The AI service did not answer. Try again later.')
   if (response?.status === 503) throw new Error('OPENAI_API_KEY is missing in the .env file.')

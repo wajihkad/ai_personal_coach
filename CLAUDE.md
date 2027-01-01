@@ -37,6 +37,7 @@ ai_personal_coach/
 │       ├── schema.py        # the SQLite tables, and the migrations
 │       └── mappers.py       # converts between the SQLite rows and the models
 ├── data/                    # SQLite database, ignored by Git
+├── docs/                    # the images of the README
 ├── plans/                   # the big picture and the daily plans
 ├── tests/                   # fake_openai.py is the fake model used by the tests
 └── web/src/                 # React app

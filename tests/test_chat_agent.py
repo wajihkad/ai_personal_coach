@@ -8,7 +8,7 @@ import pytest
 from coach.chat.agent import STOPPED_REPLY, Agent
 from coach.chat.planning_tools import planning_tools
 from coach.chat.tool import tool
-from coach.models import TaskDetails
+from coach.models import MilestoneDetails, TaskDetails
 from coach.planning import Planner
 from coach.storage.sqlite import SqliteDatabase
 from tests.conftest import add_routine
@@ -213,3 +213,26 @@ def test_a_bug_in_a_tool_is_not_hidden():
 
     with pytest.raises(ZeroDivisionError):
         Agent(client, "fake-model", "Try.", [broken]).run("Go")
+
+
+def test_model_can_read_and_create_milestones(planner):
+    reached = planner.create_milestone(MilestoneDetails(1, "Reach 1050", None))
+    planner.set_reached(reached.id, date(2026, 12, 20))
+    new = {"goal_id": 1, "description": "Reach 1100", "due_on": "2027-01-31"}
+    client = FakeClient(
+        calls_tools(
+            tool_call("a", "create_milestone", json.dumps(new)),
+            tool_call("b", "create_milestone", json.dumps(new | {"goal_id": 999})),
+            tool_call("c", "list_milestones", '{"goal_id": 1}'),
+        ),
+        replies("Saved."),
+    )
+
+    run_chat("Yes, save it", planner, client)
+
+    results = tool_results(client.inputs[1])
+    assert "999" in results["b"]["error"]
+    assert [(m["description"], m["reached_on"]) for m in results["c"]] == [
+        ("Reach 1050", "2026-12-20"),
+        ("Reach 1100", None),
+    ]

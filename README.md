@@ -17,7 +17,7 @@ Chess, guitar, running... Tell Sherpa how much time you have, and it plans your 
 - 💬 **Plan by talking.** Write "I have 45 min, chess and guitar please": the coach picks the tasks and saves
   them in your Today list.
 - 🎯 **See if you really progress.** Each goal has mini goals: real results to reach, such as "Reach 1100 on
-  Lichess". Finishing tasks never ticks them for you.
+  Lichess". The coach plans tasks to get you there, but only you say when one is reached.
 - ✅ **Manage your tasks yourself.** Add, change, tick off or delete them without the coach.
 - 🔁 **Build routines.** "Guitar on Monday and Wednesday" creates its own tasks.
 - 📅 **Look back.** History shows what you did on any day.

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-# The tools the coach uses to manage the tasks and the routines. The model reads the
-# docstrings and the Field descriptions, so write them for the model.
+# The tools the coach uses to manage the tasks, the routines and the mini goals. The
+# model reads the docstrings and the Field descriptions, so write them for it.
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
@@ -10,7 +10,15 @@ from typing import Annotated
 from pydantic import AfterValidator, Field
 
 from coach.chat.tool import Tool, ToolError, tool
-from coach.models import Goal, Routine, RoutineDetails, Task, TaskDetails
+from coach.models import (
+    Goal,
+    Milestone,
+    MilestoneDetails,
+    Routine,
+    RoutineDetails,
+    Task,
+    TaskDetails,
+)
 from coach.planning import Planner, RoutineTaskError
 from coach.recurrence import check_rrule
 from coach.repositories import UnknownGoalError
@@ -39,6 +47,19 @@ Rrule = Annotated[
 ]
 StartsOn = Annotated[
     date, Field(description="The first day it can happen. Today if the user says none.")
+]
+
+Result = Annotated[
+    str,
+    Field(
+        min_length=1,
+        description="A real result the user can check, not work to do. "
+        "Example: Reach 1100 on Lichess",
+    ),
+]
+DueOn = Annotated[
+    date | None,
+    Field(description="The day to reach it by, or null if the user gives none."),
 ]
 
 
@@ -149,6 +170,23 @@ def planning_tools(planner: Planner) -> list[Tool]:
             raise ToolError(f"There is no routine with id {routine_id}")
         return "Deleted"
 
+    @tool
+    def list_milestones(goal_id: GoalId) -> list[Milestone]:
+        """List the mini goals of one goal: real results on the way to it. reached_on
+        is empty when it is not reached yet. Those not reached come last, the nearest
+        day first."""
+        return planner.list_milestones(goal_id)
+
+    @tool
+    def create_milestone(
+        goal_id: GoalId, description: Result, due_on: DueOn
+    ) -> Milestone:
+        """Save one new mini goal. Only after the user agreed to it."""
+        with _explain_mistakes():
+            return planner.create_milestone(
+                MilestoneDetails(goal_id, description, due_on)
+            )
+
     return [
         list_goals,
         list_today,
@@ -160,6 +198,8 @@ def planning_tools(planner: Planner) -> list[Tool]:
         create_routine,
         update_routine,
         delete_routine,
+        list_milestones,
+        create_milestone,
     ]
 
 

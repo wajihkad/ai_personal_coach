@@ -29,7 +29,7 @@ ai_personal_coach/
 │   ├── chat/                # the chat agent
 │   │   ├── agent.py         # Agent: the loop, works with any list of tools
 │   │   ├── tool.py          # @tool: turns a function into a tool
-│   │   ├── planning_tools.py # the tools: manage the tasks and the routines
+│   │   ├── planning_tools.py # the tools: manage the tasks, the routines and the mini goals
 │   │   └── prompts.py       # the instructions given to the model
 │   └── storage/
 │       ├── sqlite.py        # SQLite version: the connection and the transactions

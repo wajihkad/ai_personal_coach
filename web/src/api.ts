@@ -1,4 +1,4 @@
-import type { ChatMessage, GoalDetails, RoutineDetails, TaskDetails } from './types'
+import type { ChatMessage, GoalDetails, MilestoneDetails, RoutineDetails, TaskDetails } from './types'
 
 // The API answered, but it did not accept what we sent.
 export class RefusedError extends Error {}
@@ -20,7 +20,7 @@ async function request(method: string, path: string, body?: unknown): Promise<Re
   return response
 }
 
-// path: tasks/today, tasks/completed?from=...&to=..., goals/1/tasks or goals/1/routines
+// path: tasks/today, tasks/completed?from=...&to=..., goals/1/tasks, goals/1/routines...
 export async function fetchList<Item>(path: string): Promise<Item[]> {
   return (await request('GET', path)).json()
 }
@@ -55,6 +55,22 @@ export function updateRoutine(id: number, details: RoutineDetails) {
 
 export function deleteRoutine(id: number) {
   return request('DELETE', `routines/${id}`)
+}
+
+export function createMilestone(details: MilestoneDetails) {
+  return request('POST', 'milestones', details)
+}
+
+export function updateMilestone(id: number, details: MilestoneDetails) {
+  return request('PUT', `milestones/${id}`, details)
+}
+
+export function setMilestoneReached(id: number, reached: boolean) {
+  return request('PATCH', `milestones/${id}`, { reached })
+}
+
+export function deleteMilestone(id: number) {
+  return request('DELETE', `milestones/${id}`)
 }
 
 // history: the earlier messages. The API does not remember them.

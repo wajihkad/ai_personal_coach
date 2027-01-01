@@ -60,3 +60,20 @@ class Routine(RoutineDetails):
 
     id: int
     created_at: datetime
+
+
+@dataclass
+class MilestoneDetails:
+    """What the user can write in a milestone: a mini goal, on the way to a goal."""
+
+    goal_id: int
+    description: str  # a real result, such as "Reach 1100 on Lichess"
+    due_on: date | None  # the day to reach it by, None = no day
+
+
+@dataclass
+class Milestone(MilestoneDetails):
+    """A saved milestone. Only the user says when it is reached, never the tasks."""
+
+    id: int
+    reached_on: date | None  # None = not reached yet

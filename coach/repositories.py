@@ -7,11 +7,20 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Protocol
 
-from coach.models import Goal, GoalDetails, Routine, RoutineDetails, Task, TaskDetails
+from coach.models import (
+    Goal,
+    GoalDetails,
+    Milestone,
+    MilestoneDetails,
+    Routine,
+    RoutineDetails,
+    Task,
+    TaskDetails,
+)
 
 
 class UnknownGoalError(Exception):
-    """The task or the routine points to a goal that does not exist."""
+    """A task, a routine or a milestone points to a goal that does not exist."""
 
 
 class DuplicateGoalError(Exception):
@@ -82,6 +91,24 @@ class RoutineRepository(Protocol):
     def delete(self, routine_id: int) -> bool: ...
 
 
+class MilestoneRepository(Protocol):
+    def list_by_goal(self, goal_id: int) -> list[Milestone]: ...
+
+    def create(self, details: MilestoneDetails) -> Milestone:
+        """Raises UnknownGoalError if the goal is unknown."""
+        ...
+
+    def update(self, milestone_id: int, details: MilestoneDetails) -> Milestone | None:
+        """Raises UnknownGoalError if the goal is unknown."""
+        ...
+
+    def set_reached(
+        self, milestone_id: int, reached_on: date | None
+    ) -> Milestone | None: ...
+
+    def delete(self, milestone_id: int) -> bool: ...
+
+
 @dataclass(frozen=True)
 class Transaction:
     """The data of the app, during one transaction."""
@@ -89,6 +116,7 @@ class Transaction:
     goals: GoalRepository
     tasks: TaskRepository
     routines: RoutineRepository
+    milestones: MilestoneRepository
 
 
 class Storage(Protocol):

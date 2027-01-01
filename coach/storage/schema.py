@@ -36,6 +36,17 @@ CREATE TABLE IF NOT EXISTS routines (
 )
 """
 
+# The mini goals of a goal: real results to reach.
+_CREATE_MILESTONES = """
+CREATE TABLE IF NOT EXISTS milestones (
+    id          INTEGER PRIMARY KEY,
+    goal_id     INTEGER NOT NULL REFERENCES goals(id),
+    description TEXT    NOT NULL,
+    due_on      TEXT, -- the day to reach it by, empty = no day
+    reached_on  TEXT  -- empty = not reached yet
+)
+"""
+
 # The routine a task comes from. Empty (NULL) for a single task.
 _ADD_ROUTINE_ID = """
 ALTER TABLE tasks ADD COLUMN routine_id INTEGER REFERENCES routines(id)
@@ -100,6 +111,8 @@ def create_tables(connection: sqlite3.Connection) -> None:
     if not _column_exists(connection, "tasks", "routine_id"):
         connection.execute(_ADD_ROUTINE_ID)
     connection.execute(_ONE_TASK_PER_ROUTINE_AND_DAY)
+
+    connection.execute(_CREATE_MILESTONES)
 
 
 def _table_exists(connection: sqlite3.Connection, name: str) -> bool:

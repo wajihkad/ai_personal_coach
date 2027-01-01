@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import date, datetime
 
-from coach.models import Goal, Routine, Task
+from coach.models import Goal, Milestone, Routine, Task
 
 
 # SQLite has no date type: dates are stored as text, such as 2026-12-28T18:30:00.
@@ -49,4 +49,15 @@ def to_routine(row: sqlite3.Row) -> Routine:
         rrule=row["rrule"],
         starts_on=date.fromisoformat(row["starts_on"]),
         created_at=datetime.fromisoformat(row["created_at"]),
+    )
+
+
+def to_milestone(row: sqlite3.Row) -> Milestone:
+    due_on, reached_on = row["due_on"], row["reached_on"]
+    return Milestone(
+        id=row["id"],
+        goal_id=row["goal_id"],
+        description=row["description"],
+        due_on=date.fromisoformat(due_on) if due_on else None,
+        reached_on=date.fromisoformat(reached_on) if reached_on else None,
     )

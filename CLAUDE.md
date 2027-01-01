@@ -18,7 +18,7 @@ ai_personal_coach/
 ├── pyproject.toml           # dependencies and project metadata
 ├── coach/
 │   ├── config.py            # loads config.toml and .env
-│   ├── models.py            # Goal, Task, Routine
+│   ├── models.py            # Goal, Task, Routine, Milestone (a mini goal)
 │   ├── planning.py          # Planner: the rules of the app, without SQL or JSON
 │   ├── repositories.py      # Storage interface: what the app needs to keep its data
 │   ├── recurrence.py        # when a routine happens (RRULE)
@@ -33,7 +33,7 @@ ai_personal_coach/
 │   │   └── prompts.py       # the instructions given to the model
 │   └── storage/
 │       ├── sqlite.py        # SQLite version: the connection and the transactions
-│       ├── goals.py, tasks.py, routines.py # the queries, one file per subject
+│       ├── goals.py, tasks.py, routines.py, milestones.py # the queries, one file per subject
 │       ├── schema.py        # the SQLite tables, and the migrations
 │       └── mappers.py       # converts between the SQLite rows and the models
 ├── data/                    # SQLite database, ignored by Git
@@ -43,9 +43,9 @@ ai_personal_coach/
     ├── App.tsx, Menu.tsx    # the frame: the menu, the current page and the coach
     ├── api.ts               # all the calls to the API
     ├── types.ts             # the shape of the data, same fields as schemas.py
-    ├── useList.ts           # loads a list of goals, tasks or routines
+    ├── useList.ts           # loads a list of goals, tasks, routines or milestones
     ├── pages/               # Today, History, a goal
-    ├── goals/, tasks/, routines/, chat/, calendar/ # one folder per subject
+    ├── goals/, milestones/, tasks/, routines/, chat/, calendar/ # one folder per subject
     └── shared/              # what several subjects use
 ```
 

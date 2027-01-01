@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchList } from './api'
-import type { Goal, Routine, Task } from './types'
+import type { Goal, Milestone, Routine, Task } from './types'
 
 export function useTasks(path: string, version: number) {
   const { items, loading, failed } = useList<Task>(path, version)
@@ -17,8 +17,13 @@ export function useRoutines(goalId: number, version: number) {
   return { routines: items, loading, failed }
 }
 
+export function useMilestones(goalId: number, version: number) {
+  const { items, loading, failed } = useList<Milestone>(`goals/${goalId}/milestones`, version)
+  return { milestones: items, loading, failed }
+}
+
 // Loads a list, and loads it again when `path` or `version` changes.
-// <Item> is the type of what is in the list: Goal, Task or Routine.
+// <Item> is the type of what is in the list: Goal, Task, Routine or Milestone.
 function useList<Item>(path: string, version: number) {
   const [items, setItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true) // false after the first good answer

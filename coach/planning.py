@@ -1,10 +1,20 @@
 from __future__ import annotations
 
-# The rules of the app: what can be done with the goals, the tasks and the routines.
+# The rules of the app: what can be done with the goals, the tasks, the routines
+# and the milestones.
 # No SQL and no JSON here. The API and the coach's tools both use the Planner.
 from datetime import date, datetime
 
-from coach.models import Goal, GoalDetails, Routine, RoutineDetails, Task, TaskDetails
+from coach.models import (
+    Goal,
+    GoalDetails,
+    Milestone,
+    MilestoneDetails,
+    Routine,
+    RoutineDetails,
+    Task,
+    TaskDetails,
+)
 from coach.recurrence import happens_on
 from coach.repositories import Storage
 
@@ -111,3 +121,32 @@ class Planner:
             saved.tasks.delete_unfinished(routine_id)
             saved.tasks.detach_from_routine(routine_id)
             return saved.routines.delete(routine_id)
+
+    def list_milestones(self, goal_id: int) -> list[Milestone]:
+        """What is reached, the oldest first, then what is not, the next first."""
+        with self._storage.transaction() as saved:
+            return saved.milestones.list_by_goal(goal_id)
+
+    def create_milestone(self, details: MilestoneDetails) -> Milestone:
+        """Raises UnknownGoalError if the goal is unknown."""
+        with self._storage.transaction() as saved:
+            return saved.milestones.create(details)
+
+    def update_milestone(
+        self, milestone_id: int, details: MilestoneDetails
+    ) -> Milestone | None:
+        """None if the milestone is unknown. Raises UnknownGoalError if the goal is."""
+        with self._storage.transaction() as saved:
+            return saved.milestones.update(milestone_id, details)
+
+    def set_reached(
+        self, milestone_id: int, reached_on: date | None
+    ) -> Milestone | None:
+        """Mark it as reached, or not reached with None. None if the id is unknown."""
+        with self._storage.transaction() as saved:
+            return saved.milestones.set_reached(milestone_id, reached_on)
+
+    def delete_milestone(self, milestone_id: int) -> bool:
+        """False if the milestone is unknown."""
+        with self._storage.transaction() as saved:
+            return saved.milestones.delete(milestone_id)

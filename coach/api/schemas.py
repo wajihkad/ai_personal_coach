@@ -77,6 +77,28 @@ class RoutineRequest(BaseModel):
     startsOn: date
 
 
+class MilestoneResponse(BaseModel):
+    """Same fields as `Milestone` in web/src/types.ts."""
+
+    id: int
+    goalId: int
+    description: str
+    dueOn: date | None
+    reachedOn: date | None
+
+
+class MilestoneRequest(BaseModel):
+    """Same fields as `MilestoneDetails` in types.ts."""
+
+    goalId: int
+    description: RequiredText
+    dueOn: date | None
+
+
+class MilestoneProgress(BaseModel):
+    reached: bool
+
+
 class ChatMessage(BaseModel):
     """Same fields as `ChatMessage` in web/src/types.ts."""
 

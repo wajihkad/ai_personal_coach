@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from coach.models import GoalDetails, TaskDetails
+from coach.models import GoalDetails, MilestoneDetails, TaskDetails
 from coach.planning import Planner, RoutineTaskError
 from coach.repositories import DuplicateGoalError, UnknownGoalError
 from coach.storage.sqlite import SqliteDatabase
@@ -322,3 +322,45 @@ def test_a_failed_transaction_saves_nothing(database, planner):
         saved.tasks.create(TaskDetails(1, "Play", 30, TODAY))
         saved.tasks.create(TaskDetails(999, "Play", 30, TODAY))
     assert planner.list_today(TODAY) == []
+
+
+def test_milestones_reached_first_then_the_next_day(planner):
+    planner.create_milestone(MilestoneDetails(1, "No day", None))
+    planner.create_milestone(MilestoneDetails(1, "Tomorrow", TOMORROW))
+    planner.create_milestone(MilestoneDetails(1, "Today", TODAY))
+    reached = planner.create_milestone(MilestoneDetails(1, "Reached", None))
+    planner.create_milestone(MilestoneDetails(2, "Another goal", TODAY))
+    planner.set_reached(reached.id, YESTERDAY)
+    assert descriptions(planner.list_milestones(1)) == [
+        "Reached",
+        "Today",
+        "Tomorrow",
+        "No day",
+    ]
+
+
+def test_update_milestone_keeps_when_it_was_reached(planner):
+    milestone = planner.create_milestone(MilestoneDetails(1, "Reach 1100", TODAY))
+    assert milestone.reached_on is None
+    planner.set_reached(milestone.id, TODAY)
+    updated = planner.update_milestone(
+        milestone.id, MilestoneDetails(1, "Reach 1150", None)
+    )
+    assert (updated.description, updated.due_on) == ("Reach 1150", None)
+    assert updated.reached_on == TODAY
+    assert planner.set_reached(milestone.id, None).reached_on is None
+
+
+def test_finishing_a_task_does_not_reach_a_milestone(planner):
+    milestone = planner.create_milestone(MilestoneDetails(1, "Reach 1100", TODAY))
+    task = planner.create_task(TaskDetails(1, "Play", 30, TODAY))
+    planner.set_completed(task.id, datetime.now())
+    assert planner.list_milestones(1) == [milestone]
+
+
+def test_milestone_with_unknown_ids(planner):
+    with pytest.raises(UnknownGoalError, match="999"):
+        planner.create_milestone(MilestoneDetails(999, "Reach 1100", None))
+    assert planner.update_milestone(999, MilestoneDetails(1, "Reach", None)) is None
+    assert planner.set_reached(999, TODAY) is None
+    assert planner.delete_milestone(999) is False

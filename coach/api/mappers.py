@@ -4,12 +4,23 @@ from __future__ import annotations
 from coach.api.schemas import (
     GoalRequest,
     GoalResponse,
+    MilestoneRequest,
+    MilestoneResponse,
     RoutineRequest,
     RoutineResponse,
     TaskRequest,
     TaskResponse,
 )
-from coach.models import Goal, GoalDetails, Routine, RoutineDetails, Task, TaskDetails
+from coach.models import (
+    Goal,
+    GoalDetails,
+    Milestone,
+    MilestoneDetails,
+    Routine,
+    RoutineDetails,
+    Task,
+    TaskDetails,
+)
 
 
 def to_goal_details(request: GoalRequest) -> GoalDetails:
@@ -32,6 +43,14 @@ def to_routine_details(request: RoutineRequest) -> RoutineDetails:
         duration_minutes=request.durationMinutes,
         rrule=request.rrule,
         starts_on=request.startsOn,
+    )
+
+
+def to_milestone_details(request: MilestoneRequest) -> MilestoneDetails:
+    return MilestoneDetails(
+        goal_id=request.goalId,
+        description=request.description,
+        due_on=request.dueOn,
     )
 
 
@@ -65,4 +84,14 @@ def to_routine_response(routine: Routine) -> RoutineResponse:
         durationMinutes=routine.duration_minutes,
         rrule=routine.rrule,
         startsOn=routine.starts_on,
+    )
+
+
+def to_milestone_response(milestone: Milestone) -> MilestoneResponse:
+    return MilestoneResponse(
+        id=milestone.id,
+        goalId=milestone.goal_id,
+        description=milestone.description,
+        dueOn=milestone.due_on,
+        reachedOn=milestone.reached_on,
     )

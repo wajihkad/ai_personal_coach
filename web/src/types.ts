@@ -38,6 +38,18 @@ export type Routine = RoutineDetails & {
   id: number
 }
 
+// What the user can write in a mini goal: a real result to reach, on the way to a goal.
+export type MilestoneDetails = {
+  goalId: number
+  description: string
+  dueOn: string | null // the day to reach it by, null = no day
+}
+
+export type Milestone = MilestoneDetails & {
+  id: number
+  reachedOn: string | null // null = not reached yet
+}
+
 // One message of the conversation with the coach.
 export type ChatMessage = {
   role: 'user' | 'assistant'

@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse
 from coach.api.mappers import (
     to_goal_details,
     to_goal_response,
+    to_milestone_details,
+    to_milestone_response,
     to_routine_details,
     to_routine_response,
     to_task_details,
@@ -24,6 +26,9 @@ from coach.api.schemas import (
     ChatRequest,
     GoalRequest,
     GoalResponse,
+    MilestoneProgress,
+    MilestoneRequest,
+    MilestoneResponse,
     RoutineRequest,
     RoutineResponse,
     TaskProgress,
@@ -181,6 +186,47 @@ def update_routine(
 def delete_routine(routine_id: int, planner: PlannerDep) -> None:
     if not planner.delete_routine(routine_id):
         raise HTTPException(status_code=404, detail="Routine not found")
+
+
+@app.get("/goals/{goal_id}/milestones")
+def get_goal_milestones(goal_id: int, planner: PlannerDep) -> list[MilestoneResponse]:
+    return [to_milestone_response(m) for m in planner.list_milestones(goal_id)]
+
+
+@app.post("/milestones", status_code=201)
+def create_milestone(
+    request: MilestoneRequest, planner: PlannerDep
+) -> MilestoneResponse:
+    return to_milestone_response(
+        planner.create_milestone(to_milestone_details(request))
+    )
+
+
+@app.put("/milestones/{milestone_id}")
+def update_milestone(
+    milestone_id: int, request: MilestoneRequest, planner: PlannerDep
+) -> MilestoneResponse:
+    milestone = planner.update_milestone(milestone_id, to_milestone_details(request))
+    if milestone is None:
+        raise HTTPException(status_code=404, detail="Milestone not found")
+    return to_milestone_response(milestone)
+
+
+@app.patch("/milestones/{milestone_id}")
+def set_reached(
+    milestone_id: int, progress: MilestoneProgress, planner: PlannerDep
+) -> MilestoneResponse:
+    reached_on = date.today() if progress.reached else None
+    milestone = planner.set_reached(milestone_id, reached_on)
+    if milestone is None:
+        raise HTTPException(status_code=404, detail="Milestone not found")
+    return to_milestone_response(milestone)
+
+
+@app.delete("/milestones/{milestone_id}", status_code=204)
+def delete_milestone(milestone_id: int, planner: PlannerDep) -> None:
+    if not planner.delete_milestone(milestone_id):
+        raise HTTPException(status_code=404, detail="Milestone not found")
 
 
 @app.post("/chat")

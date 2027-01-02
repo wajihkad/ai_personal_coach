@@ -13,6 +13,7 @@ The project is also for learning React, databases and agents: prefer simple, rea
 
 ```
 ai_personal_coach/
+├── .github/workflows/ci.yml # the checks GitHub runs at each push
 ├── config.toml              # settings, committed
 ├── .env                     # secrets, NEVER committed (template: .env.example)
 ├── pyproject.toml           # dependencies and project metadata

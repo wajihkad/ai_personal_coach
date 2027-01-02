@@ -22,5 +22,5 @@ What we want to do later, in no particular order. When we start something, it mo
 - [ ] **Use uv** instead of pip and venv, with a `uv.lock` file.
 - [ ] **Better commands to run the app.** Today it takes two terminals.
 - [x] **README formatting,** and the Node.js version to install.
-- [ ] **CI on GitHub:** run the tests, the lint and the build on each push.
+- [x] **CI on GitHub:** run the tests, the lint and the build on each push.
 - [ ] **Code refactoring and cleaning.**

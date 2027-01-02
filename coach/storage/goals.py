@@ -68,3 +68,7 @@ class SqliteGoals:
                 (details.domain, details.description, goal_id),
             )
         return next((goal for goal in self.list_all() if goal.id == goal_id), None)
+
+    def delete(self, goal_id: int) -> bool:
+        cursor = self._connection.execute("DELETE FROM goals WHERE id = ?", (goal_id,))
+        return cursor.rowcount > 0

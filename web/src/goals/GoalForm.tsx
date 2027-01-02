@@ -5,10 +5,11 @@ type Props = {
   initial: GoalDetails
   onSubmit: (details: GoalDetails) => void
   onCancel: () => void
+  onDelete?: () => void // only for a goal that already exists
 }
 
 // The same form adds a goal and changes one.
-function GoalForm({ initial, onSubmit, onCancel }: Props) {
+function GoalForm({ initial, onSubmit, onCancel, onDelete }: Props) {
   const [details, setDetails] = useState(initial)
 
   function handleSubmit(event: FormEvent) {
@@ -44,6 +45,9 @@ function GoalForm({ initial, onSubmit, onCancel }: Props) {
       <div className="buttons">
         <button className="primary">Save</button>
         <button type="button" onClick={onCancel}>Cancel</button>
+        {onDelete && (
+          <button type="button" className="delete" onClick={onDelete}>Delete goal</button>
+        )}
       </div>
     </form>
   )

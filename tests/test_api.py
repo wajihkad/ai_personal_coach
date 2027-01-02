@@ -76,6 +76,14 @@ def test_update_goal(client):
     assert client.put("/goals/1", json=goal | {"domain": " "}).status_code == 422
 
 
+def test_delete_goal(client):
+    assert client.delete("/goals/2").status_code == 204
+    goals = client.get("/goals").json()
+    assert [goal["domain"] for goal in goals] == ["Chess", "Piano"]
+    assert len(client.get("/tasks/today").json()) == 2
+    assert client.delete("/goals/2").status_code == 404
+
+
 def test_routine_is_counted_even_before_today_is_opened(client, tmp_path):
     add_routine(
         Planner(SqliteDatabase(tmp_path / "coach.db")), "FREQ=DAILY", date.today()

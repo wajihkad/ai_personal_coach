@@ -4,7 +4,7 @@ from __future__ import annotations
 import sqlite3
 
 _CREATE_GOALS = """
-CREATE TABLE IF NOT EXISTS goals (
+CREATE TABLE goals (
     id          INTEGER PRIMARY KEY,
     domain      TEXT    NOT NULL UNIQUE,
     description TEXT    NOT NULL
@@ -87,10 +87,9 @@ _SAMPLE_GOALS = [
 
 
 def create_tables(connection: sqlite3.Connection) -> None:
-    """Create what is missing, and add sample goals if there are none."""
-    connection.execute(_CREATE_GOALS)
-    count = connection.execute("SELECT COUNT(*) FROM goals").fetchone()[0]
-    if count == 0:
+    """Create what is missing. A new database starts with sample goals."""
+    if not _table_exists(connection, "goals"):
+        connection.execute(_CREATE_GOALS)
         connection.executemany(
             "INSERT INTO goals (domain, description) VALUES (?, ?)",
             _SAMPLE_GOALS,

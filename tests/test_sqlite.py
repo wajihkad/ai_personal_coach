@@ -69,6 +69,48 @@ def test_update_goal_with_a_used_domain_is_rejected(planner):
     assert planner.list_goals() == before
 
 
+def test_delete_goal_deletes_what_it_contains_and_nothing_else(planner):
+    add_sample_tasks(planner)
+    add_routine(planner, "FREQ=DAILY", TODAY)  # of Guitar
+    planner.create_routine_tasks(TODAY)
+    for task in planner.list_by_goal(2):
+        planner.set_completed(task.id, datetime(2026, 12, 28, 9, 0))
+    planner.create_milestone(MilestoneDetails(2, "Play one song", None))
+    kept = planner.create_milestone(MilestoneDetails(1, "Reach 1100", None))
+    chess, _, piano = planner.list_goals()
+    chess_tasks = planner.list_by_goal(1)
+
+    assert planner.delete_goal(2) is True
+
+    assert planner.list_goals() == [chess, piano]
+    assert planner.list_by_goal(1) == chess_tasks
+    assert planner.list_milestones(1) == [kept]
+    assert planner.list_by_goal(2) == []
+    assert planner.list_routines(2) == []
+    assert planner.list_milestones(2) == []
+    assert planner.list_completed(TODAY, TODAY) == []
+    assert planner.delete_goal(2) is False
+
+
+def test_delete_goal_keeps_a_routine_task_moved_to_another_goal(planner):
+    add_routine(planner, "FREQ=DAILY", TODAY)
+    planner.create_routine_tasks(TODAY)
+    [task] = planner.list_by_goal(2)
+    planner.update_task(task.id, TaskDetails(3, "Chords", 20, TODAY))
+
+    planner.delete_goal(2)
+
+    [moved] = planner.list_by_goal(3)
+    assert (moved.id, moved.routine_id) == (task.id, None)
+
+
+def test_sample_goals_do_not_come_back(database, planner):
+    for goal in planner.list_goals():
+        planner.delete_goal(goal.id)
+    database.init()  # the app starts again
+    assert planner.list_goals() == []
+
+
 def test_create_task(planner):
     created = planner.create_task(TaskDetails(2, "Practise chord changes", 20, TODAY))
     assert created.domain == "Guitar"  # read from the goal

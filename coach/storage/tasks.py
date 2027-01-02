@@ -105,6 +105,9 @@ class SqliteTasks:
         cursor = self._connection.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
         return cursor.rowcount > 0
 
+    def delete_by_goal(self, goal_id: int) -> None:
+        self._connection.execute("DELETE FROM tasks WHERE goal_id = ?", (goal_id,))
+
     def set_completed(self, task_id: int, completed_at: datetime | None) -> Task | None:
         self._connection.execute(
             "UPDATE tasks SET completed_at = ? WHERE id = ?",

@@ -15,9 +15,10 @@ type Props = {
   goals: Goal[]
   version: number
   save: Save
+  onDeleted: () => void
 }
 
-function GoalPage({ goal, goals, version, save }: Props) {
+function GoalPage({ goal, goals, version, save, onDeleted }: Props) {
   const { tasks, loading, failed } = useTasks(`goals/${goal.id}/tasks`, version)
   const { routines, failed: routinesFailed } = useRoutines(goal.id, version)
   const {
@@ -31,7 +32,7 @@ function GoalPage({ goal, goals, version, save }: Props) {
 
   return (
     <>
-      <GoalHeader goal={goal} save={save} />
+      <GoalHeader goal={goal} save={save} onDeleted={onDeleted} />
 
       {milestonesFailed && (
         <ErrorMessage text="Could not load the mini goals. Is the API running?" />

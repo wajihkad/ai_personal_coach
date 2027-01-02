@@ -69,6 +69,9 @@ class SqliteMilestones:
         )
         return cursor.rowcount > 0
 
+    def delete_by_goal(self, goal_id: int) -> None:
+        self._connection.execute("DELETE FROM milestones WHERE goal_id = ?", (goal_id,))
+
     def _find(self, milestone_id: int) -> Milestone | None:
         row = self._connection.execute(
             "SELECT * FROM milestones WHERE id = ?", (milestone_id,)

@@ -44,6 +44,18 @@ class Planner:
         with self._storage.transaction() as saved:
             return saved.goals.update(goal_id, details)
 
+    def delete_goal(self, goal_id: int) -> bool:
+        """Delete the goal and all it contains, what was done too. False if the goal is
+        unknown."""
+        with self._storage.transaction() as saved:
+            saved.tasks.delete_by_goal(goal_id)
+            for routine in saved.routines.list_by_goal(goal_id):
+                # A task of this routine may have been moved to another goal: keep it.
+                saved.tasks.detach_from_routine(routine.id)
+                saved.routines.delete(routine.id)
+            saved.milestones.delete_by_goal(goal_id)
+            return saved.goals.delete(goal_id)
+
     def list_today(self, today: date) -> list[Task]:
         """What is left to do, planned for today or before, and what was done today."""
         with self._storage.transaction() as saved:

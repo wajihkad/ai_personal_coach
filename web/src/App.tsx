@@ -67,7 +67,16 @@ function App() {
         )}
         {page.name === 'history' && <HistoryPage goals={goals} version={version} save={save} />}
         {/* The key gives each goal its own page: nothing stays from the previous one. */}
-        {goal && <GoalPage key={goal.id} goal={goal} goals={goals} version={version} save={save} />}
+        {goal && (
+          <GoalPage
+            key={goal.id}
+            goal={goal}
+            goals={goals}
+            version={version}
+            save={save}
+            onDeleted={() => setPage({ name: 'today' })}
+          />
+        )}
       </main>
 
       <ChatBox onFinished={reload} />

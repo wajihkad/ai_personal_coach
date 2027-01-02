@@ -20,7 +20,7 @@ class SqliteDatabase:
         self._path = path
 
     def init(self) -> None:
-        """Create the tables, and add sample goals if there are none."""
+        """Create the missing tables. A new database starts with sample goals."""
         with self.connect() as connection:
             create_tables(connection)
 

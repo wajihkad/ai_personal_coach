@@ -33,6 +33,10 @@ export function updateGoal(id: number, details: GoalDetails) {
   return request('PUT', `goals/${id}`, details)
 }
 
+export function deleteGoal(id: number) {
+  return request('DELETE', `goals/${id}`)
+}
+
 export function createTask(details: TaskDetails) {
   return request('POST', 'tasks', details)
 }

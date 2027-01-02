@@ -38,6 +38,10 @@ class GoalRepository(Protocol):
         """Raises DuplicateGoalError if another goal already has the domain."""
         ...
 
+    def delete(self, goal_id: int) -> bool:
+        """Nothing may still point to the goal: delete what it contains before."""
+        ...
+
 
 class TaskRepository(Protocol):
     def find(self, task_id: int) -> Task | None: ...
@@ -61,6 +65,10 @@ class TaskRepository(Protocol):
     ) -> Task | None: ...
 
     def delete(self, task_id: int) -> bool: ...
+
+    def delete_by_goal(self, goal_id: int) -> None:
+        """Delete all the tasks of a goal, the finished ones too."""
+        ...
 
     def create_from_routine(self, routine_id: int, day: date) -> None:
         """Does nothing if the routine already has a task on this day."""
@@ -111,6 +119,8 @@ class MilestoneRepository(Protocol):
     ) -> Milestone | None: ...
 
     def delete(self, milestone_id: int) -> bool: ...
+
+    def delete_by_goal(self, goal_id: int) -> None: ...
 
 
 @dataclass(frozen=True)

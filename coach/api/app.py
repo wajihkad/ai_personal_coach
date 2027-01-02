@@ -121,6 +121,12 @@ def update_goal(
     return to_goal_response(goal)
 
 
+@app.delete("/goals/{goal_id}", status_code=204)
+def delete_goal(goal_id: int, planner: PlannerDep) -> None:
+    if not planner.delete_goal(goal_id):
+        raise HTTPException(status_code=404, detail="Goal not found")
+
+
 @app.get("/goals/{goal_id}/tasks")
 def get_goal_tasks(goal_id: int, planner: PlannerDep) -> list[TaskResponse]:
     return [to_task_response(task) for task in planner.list_by_goal(goal_id)]

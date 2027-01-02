@@ -113,7 +113,7 @@ npm run dev
 
 ```bash
 pytest tests/                                # never calls the real OpenAI API
-cd web && npm run lint && npm run build
+cd web && npm run lint && npm test && npm run build
 ```
 
 ## 🗂️ Find your way in the code

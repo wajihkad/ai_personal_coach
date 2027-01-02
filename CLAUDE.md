@@ -110,7 +110,9 @@ If you add a module, update this layout.
 - Use `pytest`. Run with `pytest tests/`.
 - Never call the real OpenAI API: use `tests/fake_openai.py`.
 - Never read or write `data/`: use `tmp_path`.
-- For the web app, `npm run lint` and `npm run build` must pass.
+- For the web app, `npm run lint`, `npm test` and `npm run build` must pass.
+- In `web/src/`, test the functions that calculate, not the components. The test goes next to its file:
+  `rrule.test.ts`.
 
 ## Git
 

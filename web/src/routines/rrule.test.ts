@@ -27,6 +27,10 @@ test('the parts can come in any order', () => {
   expect(rule).toEqual(readRrule('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE'))
 })
 
+test('INTERVAL=1 means the same as no interval', () => {
+  expect(describeRrule('FREQ=WEEKLY;INTERVAL=1;BYDAY=MO')).toBe('Every week: Mon')
+})
+
 // Without null, the form would show another rule, and saving would lose the real one.
 test.each([
   'FREQ=YEARLY',

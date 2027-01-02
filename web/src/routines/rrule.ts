@@ -50,7 +50,7 @@ export function readRrule(rrule: string): SimpleRule | null {
   }
 
   // If something was lost on the way, the form cannot show this rule.
-  const sameParts = sortParts(toRrule(rule)) === sortParts(rrule)
+  const sameParts = comparable(toRrule(rule)) === comparable(rrule)
   const knownFrequency = ['DAILY', 'WEEKLY', 'MONTHLY'].includes(rule.frequency)
   const knownDays = rule.weekdays.every((code) => WEEKDAYS.some((day) => day.code === code))
   const knownMonthDay = rule.monthDay >= 0
@@ -74,7 +74,9 @@ function every(interval: number, unit: string): string {
   return interval === 1 ? `Every ${unit}` : `Every ${interval} ${unit}s`
 }
 
-// The parts of a rule can come in any order.
-function sortParts(rrule: string): string {
-  return rrule.split(';').sort().join(';')
+// Two rules with the same meaning give the same text: the parts can come in any order,
+// and INTERVAL=1 changes nothing.
+function comparable(rrule: string): string {
+  const parts = rrule.split(';').filter((part) => part !== 'INTERVAL=1')
+  return parts.sort().join(';')
 }

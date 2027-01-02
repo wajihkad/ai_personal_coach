@@ -15,6 +15,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
       - run: ruff check coach tests
+      - run: ruff format --check coach tests
       - run: pytest tests/
 
   web:

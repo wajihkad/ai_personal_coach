@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { sendMessage } from '../api'
 import type { ChatMessage } from '../types'
 import ErrorMessage from '../shared/ErrorMessage'
 import Message from './Message'
+import ResizeHandle from './ResizeHandle'
 import Thinking from './Thinking'
 
 // onFinished: tells the parent that the coach may have changed today's tasks.
@@ -11,6 +12,7 @@ function ChatBox({ onFinished }: { onFinished: () => void }) {
   const [history, setHistory] = useState<ChatMessage[]>([]) // lost when the page is refreshed
   const [error, setError] = useState('')
   const [waiting, setWaiting] = useState(false)
+  const [width, setWidth] = useState(320) // in pixels, only used on a large screen
   const historyBox = useRef<HTMLDivElement>(null) // the element on the page, to scroll it
 
   // After each new message, scroll down to show it.
@@ -44,7 +46,8 @@ function ChatBox({ onFinished }: { onFinished: () => void }) {
   const nothingYet = !waiting && history.length === 0 && !error
 
   return (
-    <section className="chat">
+    <section className="chat" style={{ '--chat-width': `${width}px` } as CSSProperties}>
+      <ResizeHandle width={width} onResize={setWidth} />
       <h2>Coach</h2>
       <div className="history" role="log" ref={historyBox}>
         {nothingYet && <p>Tell me how much time you have, and I will plan your day.</p>}

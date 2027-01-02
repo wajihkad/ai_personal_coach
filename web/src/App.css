@@ -1,7 +1,7 @@
-/* Three columns: menu, page, coach. */
+/* Three columns: menu, page, coach. The user chooses the width of the coach. */
 .app {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) 320px;
+  grid-template-columns: 220px minmax(0, 1fr) auto;
   min-height: 100vh;
 }
 
@@ -342,10 +342,28 @@ main > header p {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: var(--chat-width);
+  max-width: 50vw; /* if the window becomes smaller */
   height: 100vh;
   padding: 32px 20px 20px;
   background: var(--side);
   border-left: 1px solid var(--border);
+}
+
+/* On the left border of the coach. Wider than the border, to catch it easily */
+.resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none; /* a finger moves the handle, not the page */
+}
+
+.resize-handle:hover,
+.resize-handle:active {
+  background: var(--border);
 }
 
 .history {
@@ -470,10 +488,17 @@ main > header p {
     grid-row: 1;
     position: static;
     align-self: stretch;
+    width: auto;
+    max-width: none;
     height: auto;
     padding: 20px 32px;
     border-left: none;
     border-bottom: 1px solid var(--border);
+  }
+
+  /* The coach already has all the width */
+  .resize-handle {
+    display: none;
   }
 
   .history {

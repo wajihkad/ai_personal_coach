@@ -7,7 +7,7 @@ What we want to do later, in no particular order. When we start something, it mo
 - [x] **Show my message as soon as I click Send.** Today it appears only with the coach's reply.
 - [x] **Better visual while the coach is answering,** instead of the text "The coach is thinking...".
 - [x] **Show the coach's formatting:** `**text**` must appear in bold, not with the stars.
-- [ ] **Make the chat panel extendable,** to have more room for a long conversation.
+- [x] **Make the chat panel extendable,** to have more room for a long conversation.
 
 ## App
 

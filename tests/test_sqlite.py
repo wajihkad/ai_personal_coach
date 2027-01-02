@@ -53,6 +53,22 @@ def test_create_goal_with_a_used_domain_is_rejected(planner):
     assert planner.list_goals() == before
 
 
+def test_update_goal(planner):
+    add_sample_tasks(planner)
+    updated = planner.update_goal(1, GoalDetails("Chess", "Reach 1300"))
+    assert (updated.domain, updated.description) == ("Chess", "Reach 1300")
+    assert updated.tasks_left == 1
+    assert planner.list_goals()[0] == updated
+    assert planner.update_goal(999, GoalDetails("Running", "Run 10 km")) is None
+
+
+def test_update_goal_with_a_used_domain_is_rejected(planner):
+    before = planner.list_goals()
+    with pytest.raises(DuplicateGoalError, match="Guitar"):
+        planner.update_goal(1, GoalDetails("Guitar", "Reach 1300"))
+    assert planner.list_goals() == before
+
+
 def test_create_task(planner):
     created = planner.create_task(TaskDetails(2, "Practise chord changes", 20, TODAY))
     assert created.domain == "Guitar"  # read from the goal

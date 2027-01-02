@@ -111,6 +111,16 @@ def create_goal(request: GoalRequest, planner: PlannerDep) -> GoalResponse:
     return to_goal_response(planner.create_goal(to_goal_details(request)))
 
 
+@app.put("/goals/{goal_id}")
+def update_goal(
+    goal_id: int, request: GoalRequest, planner: PlannerDep
+) -> GoalResponse:
+    goal = planner.update_goal(goal_id, to_goal_details(request))
+    if goal is None:
+        raise HTTPException(status_code=404, detail="Goal not found")
+    return to_goal_response(goal)
+
+
 @app.get("/goals/{goal_id}/tasks")
 def get_goal_tasks(goal_id: int, planner: PlannerDep) -> list[TaskResponse]:
     return [to_task_response(task) for task in planner.list_by_goal(goal_id)]

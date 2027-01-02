@@ -21,6 +21,17 @@ def check_goal(goal_id: int) -> Iterator[None]:
         raise UnknownGoalError(f"There is no goal with id {goal_id}") from error
 
 
+@contextmanager
+def _check_domain(domain: str) -> Iterator[None]:
+    """Turn the unique error of SQLite into an error of the app."""
+    try:
+        yield
+    except sqlite3.IntegrityError as error:
+        if error.sqlite_errorname != "SQLITE_CONSTRAINT_UNIQUE":
+            raise
+        raise DuplicateGoalError(f"There is already a goal named {domain}") from error
+
+
 class SqliteGoals:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
@@ -38,20 +49,22 @@ class SqliteGoals:
         return [to_goal(row) for row in rows]
 
     def create(self, details: GoalDetails) -> Goal:
-        try:
+        with _check_domain(details.domain):
             cursor = self._connection.execute(
                 "INSERT INTO goals (domain, description) VALUES (?, ?)",
                 (details.domain, details.description),
             )
-        except sqlite3.IntegrityError as error:
-            if error.sqlite_errorname != "SQLITE_CONSTRAINT_UNIQUE":
-                raise
-            raise DuplicateGoalError(
-                f"There is already a goal named {details.domain}"
-            ) from error
         return Goal(
             id=cursor.lastrowid,
             domain=details.domain,
             description=details.description,
             tasks_left=0,  # a new goal has no tasks
         )
+
+    def update(self, goal_id: int, details: GoalDetails) -> Goal | None:
+        with _check_domain(details.domain):
+            self._connection.execute(
+                "UPDATE goals SET domain = ?, description = ? WHERE id = ?",
+                (details.domain, details.description, goal_id),
+            )
+        return next((goal for goal in self.list_all() if goal.id == goal_id), None)

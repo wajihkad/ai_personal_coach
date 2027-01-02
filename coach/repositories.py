@@ -34,6 +34,10 @@ class GoalRepository(Protocol):
         """Raises DuplicateGoalError if the domain is already used."""
         ...
 
+    def update(self, goal_id: int, details: GoalDetails) -> Goal | None:
+        """Raises DuplicateGoalError if another goal already has the domain."""
+        ...
+
 
 class TaskRepository(Protocol):
     def find(self, task_id: int) -> Task | None: ...

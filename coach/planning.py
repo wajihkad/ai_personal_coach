@@ -38,6 +38,12 @@ class Planner:
         with self._storage.transaction() as saved:
             return saved.goals.create(details)
 
+    def update_goal(self, goal_id: int, details: GoalDetails) -> Goal | None:
+        """None if the goal is unknown. Raises DuplicateGoalError if another goal
+        already has the domain."""
+        with self._storage.transaction() as saved:
+            return saved.goals.update(goal_id, details)
+
     def list_today(self, today: date) -> list[Task]:
         """What is left to do, planned for today or before, and what was done today."""
         with self._storage.transaction() as saved:

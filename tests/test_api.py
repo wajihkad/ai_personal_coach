@@ -64,6 +64,18 @@ def test_invalid_goals_are_rejected(client, mistake, status):
     assert len(client.get("/goals").json()) == 3
 
 
+def test_update_goal(client):
+    goal = {"domain": "Chess", "description": "Reach 1300"}
+    updated = client.put("/goals/1", json=goal)
+    assert updated.status_code == 200
+    assert updated.json() == goal | {"id": 1, "tasksLeft": 1}
+    assert client.get("/goals").json()[0] == updated.json()
+
+    assert client.put("/goals/999", json=goal | {"domain": "Go"}).status_code == 404
+    assert client.put("/goals/1", json=goal | {"domain": "Guitar"}).status_code == 409
+    assert client.put("/goals/1", json=goal | {"domain": " "}).status_code == 422
+
+
 def test_routine_is_counted_even_before_today_is_opened(client, tmp_path):
     add_routine(
         Planner(SqliteDatabase(tmp_path / "coach.db")), "FREQ=DAILY", date.today()

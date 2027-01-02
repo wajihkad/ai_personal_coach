@@ -29,6 +29,10 @@ export function createGoal(details: GoalDetails) {
   return request('POST', 'goals', details)
 }
 
+export function updateGoal(id: number, details: GoalDetails) {
+  return request('PUT', `goals/${id}`, details)
+}
+
 export function createTask(details: TaskDetails) {
   return request('POST', 'tasks', details)
 }

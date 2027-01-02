@@ -19,6 +19,13 @@ main > header p {
   color: var(--muted);
 }
 
+.goal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .error {
   color: var(--error);
 }
@@ -206,7 +213,7 @@ main > header p {
   color: var(--text);
 }
 
-/* The form to add a goal is in the menu: one narrow column */
+/* The form of a goal is also in the menu, which is narrow: one column */
 .goal-form {
   grid-template-columns: minmax(0, 1fr);
   padding: 12px;
@@ -530,8 +537,11 @@ main > header p {
   }
 
   .goal-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu .goal-form {
     flex: none;
     width: 240px;
-    grid-template-columns: minmax(0, 1fr);
   }
 }

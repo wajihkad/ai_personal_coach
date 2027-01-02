@@ -1,3 +1,4 @@
+import GoalHeader from '../goals/GoalHeader'
 import AddMilestone from '../milestones/AddMilestone'
 import MilestoneList from '../milestones/MilestoneList'
 import AddRoutine from '../routines/AddRoutine'
@@ -30,10 +31,7 @@ function GoalPage({ goal, goals, version, save }: Props) {
 
   return (
     <>
-      <header>
-        <h1>{goal.domain}</h1>
-        <p>{goal.description}</p>
-      </header>
+      <GoalHeader goal={goal} save={save} />
 
       {milestonesFailed && (
         <ErrorMessage text="Could not load the mini goals. Is the API running?" />

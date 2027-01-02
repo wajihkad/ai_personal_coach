@@ -9,6 +9,7 @@ What we want to do later, in no particular order. When we start something, it mo
 - [x] **Show the coach's formatting:** `**text**` must appear in bold, not with the stars.
 - [x] **Make the chat panel extendable,** to have more room for a long conversation.
 - [ ] **Keep the conversation with the coach.** Today it is lost when the page is refreshed.
+      It also needs a way to start a new conversation.
 
 ## App
 

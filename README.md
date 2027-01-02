@@ -68,13 +68,12 @@ sequenceDiagram
 
 ## 🚀 Install
 
-You need **Python 3.12+** and **Node.js 24**.
+You need **[uv](https://docs.astral.sh/uv/getting-started/installation/)** and **Node.js 24**. uv installs Python 3.12+ if you do not
+have it.
 
 ```bash
-# The API
-python -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
+# The API: creates .venv with the exact versions of uv.lock
+uv sync
 
 # The web app
 cd web && npm install && cd ..
@@ -92,8 +91,7 @@ Use two terminals, both starting from the project root.
 
 ```bash
 # Terminal 1: the API
-source .venv/bin/activate
-uvicorn coach.api.app:app --reload
+uv run uvicorn coach.api.app:app --reload
 ```
 
 ```bash
@@ -112,7 +110,7 @@ npm run dev
 ## 🧪 Test
 
 ```bash
-pytest tests/                                # never calls the real OpenAI API
+uv run pytest tests/                         # never calls the real OpenAI API
 cd web && npm run lint && npm test && npm run build
 ```
 

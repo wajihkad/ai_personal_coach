@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-# REST API used by the web app. Run with: uvicorn coach.api.app:app --reload
+# REST API used by the web app. Run with: uv run uvicorn coach.api.app:app --reload
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager

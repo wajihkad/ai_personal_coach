@@ -17,6 +17,7 @@ ai_personal_coach/
 ├── config.toml              # settings, committed
 ├── .env                     # secrets, NEVER committed (template: .env.example)
 ├── pyproject.toml           # dependencies and project metadata
+├── uv.lock                  # the exact versions, written by uv: never edit it by hand
 ├── coach/
 │   ├── config.py            # loads config.toml and .env
 │   ├── models.py            # Goal, Task, Routine, Milestone (a mini goal)
@@ -56,8 +57,10 @@ If you add a module, update this layout.
 ## Python
 
 - Python 3.12+. Prefer the standard library and few dependencies, declared in `pyproject.toml`.
+- Use `uv`, not `pip`: `uv sync` to install, `uv add httpx` to add a dependency (`--dev` if only the tests need
+  it), `uv run ...` to run a command. Commit `uv.lock`.
 - Start every file with `from __future__ import annotations`, and type all function signatures.
-- Format with `ruff format`, lint with `ruff check`.
+- Format with `uv run ruff format`, lint with `uv run ruff check`.
 - No `print()` in `coach/`: use `logger = logging.getLogger(__name__)`.
 - Write a docstring only when the name and signature are not enough.
 - Catch specific exceptions, never a bare `Exception`. Leave no commented-out code.
@@ -107,7 +110,7 @@ If you add a module, update this layout.
 
 ## Tests
 
-- Use `pytest`. Run with `pytest tests/`.
+- Use `pytest`. Run with `uv run pytest tests/`.
 - Never call the real OpenAI API: use `tests/fake_openai.py`.
 - Never read or write `data/`: use `tmp_path`.
 - For the web app, `npm run lint`, `npm test` and `npm run build` must pass.

@@ -10,13 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev]"
-      - run: ruff check coach tests
-      - run: ruff format --check coach tests
-      - run: pytest tests/
+      - run: uv sync --locked # fails if uv.lock is not up to date
+      - run: uv run ruff check coach tests
+      - run: uv run ruff format --check coach tests
+      - run: uv run pytest tests/
 
   web:
     runs-on: ubuntu-latest
